@@ -381,6 +381,12 @@ export function TicketForm({ ticket, onUpdate, onFinish, onDuplicate, onUpdateSe
         let finalResult = resultText.trim();
         // Remove markdown formatting if present
         finalResult = finalResult.replace(/^```[a-z]*\s*/i, '').replace(/```$/i, '').trim();
+        if (currentTicket.isEscalated) {
+          finalResult = buildEscalationTicketHtml(finalResult, {
+            escalationDetails: currentTicket.escalationDetails,
+            ticket: currentTicket
+          });
+        }
         setAiResult(finalResult);
       }
     } catch (error) {
@@ -698,6 +704,28 @@ ${resultSentence}${validSentence || 'Procedimento concluído com sucesso.'}`.tri
                               <pre className="whitespace-pre-wrap font-mono text-xs text-slate-800 leading-relaxed select-text bg-slate-50 p-4 rounded-lg border border-slate-200 overflow-x-auto">
                                 {formattedText}
                               </pre>
+                            </div>
+                          );
+                        }
+
+                        if (ticket.isEscalated) {
+                          const escalationHtml = buildEscalationTicketHtml(aiResult, {
+                            escalationDetails: ticket.escalationDetails,
+                            ticket: ticket
+                          });
+                          return (
+                            <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4">
+                              <div
+                                className="select-text leading-relaxed"
+                                onCopy={(e) => {
+                                  const selection = window.getSelection();
+                                  if (selection && selection.toString()) {
+                                    e.clipboardData.setData('text/plain', selection.toString());
+                                    e.preventDefault();
+                                  }
+                                }}
+                                dangerouslySetInnerHTML={{ __html: escalationHtml }}
+                              />
                             </div>
                           );
                         }

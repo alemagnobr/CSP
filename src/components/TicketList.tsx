@@ -29,7 +29,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { isToday, isThisWeek, isThisMonth, isThisYear, format } from 'date-fns';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, Cell } from 'recharts';
 import { Ticket, AppSettings } from '@/types';
-import { cn, stripAndFormatHtml, parseTicketHtmlSections, buildStandardTicketHtml, buildFormatMicroTicketText, copyHtmlToClipboard } from '@/lib/utils';
+import { cn, stripAndFormatHtml, parseTicketHtmlSections, buildStandardTicketHtml, buildEscalationTicketHtml, buildFormatMicroTicketText, copyHtmlToClipboard } from '@/lib/utils';
 import { SearchableFaqSelect } from './SearchableFaqSelect';
 import { SearchableCategorySelect } from './SearchableCategorySelect';
 
@@ -1328,6 +1328,28 @@ export function TicketList({ tickets, appSettings, onArchive, onRestore, onDelet
                             <pre className="whitespace-pre-wrap font-mono text-xs text-slate-800 leading-relaxed select-text bg-slate-50 p-4 rounded-lg border border-slate-200 overflow-x-auto">
                               {formattedText}
                             </pre>
+                          </div>
+                        );
+                      }
+
+                      if (viewingTicket.isEscalated) {
+                        const escalationHtml = buildEscalationTicketHtml(viewingTicket.structuredResult, {
+                          escalationDetails: viewingTicket.escalationDetails,
+                          ticket: viewingTicket
+                        });
+                        return (
+                          <div className="bg-white rounded-xl border border-slate-200/90 shadow-2xs p-4">
+                            <div
+                              className="select-text leading-relaxed"
+                              onCopy={(e) => {
+                                const selection = window.getSelection();
+                                if (selection && selection.toString()) {
+                                  e.clipboardData.setData('text/plain', selection.toString());
+                                  e.preventDefault();
+                                }
+                              }}
+                              dangerouslySetInnerHTML={{ __html: escalationHtml }}
+                            />
                           </div>
                         );
                       }

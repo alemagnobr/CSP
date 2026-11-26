@@ -178,7 +178,7 @@ export function parseTicketHtmlSections(html: string | undefined | null): Parsed
         id: 'tratativa',
         title: 'A tratativa',
         content: tratContent,
-        htmlContent: tratContent.includes('•') || tratContent.includes('-')
+        htmlContent: /(?:^|\n)\s*[•\-\*]\s+/.test(tratContent)
           ? `<ul class="list-disc pl-4 space-y-1">${listItems}</ul>`
           : tratContent.split('\n').filter(Boolean).map(l => `<p class="mb-1">${l}</p>`).join('')
       });
