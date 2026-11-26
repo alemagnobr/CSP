@@ -209,10 +209,8 @@ export const generateTicketStructure = async (
     const isSenado = escalationDetails?.local === 'Senado';
     const isExterno = escalationDetails?.local === 'Externo';
 
-    const setorAbertoStr = `Setor aberto (${isAberto ? 'x' : ' '}) ou fechado (${isFechado ? 'x' : ' '})`;
-    const localStr = isExterno
-      ? `Em teletrabalho ( ) ou no Senado ( ) ou Externo (x)`
-      : `Em teletrabalho (${isTele ? 'x' : ' '}) ou no Senado (${isSenado ? 'x' : ' '})`;
+    const setorAbertoStr = `Setor:  (${isAberto ? 'x' : ' '}) Aberto   (${isFechado ? 'x' : ' '}) Fechado`;
+    const localStr = `Local:  (${isTele ? 'x' : ' '}) Teletrabalho   (${isSenado ? 'x' : ' '}) Senado   (${isExterno ? 'x' : ' '}) Externo`;
 
     const localizacaoPrompt = isAposentado
       ? `Localização:

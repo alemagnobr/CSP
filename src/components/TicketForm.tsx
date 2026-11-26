@@ -766,7 +766,7 @@ ${resultSentence}${validSentence || 'Procedimento concluído com sucesso.'}`.tri
                                   <p className="font-semibold text-slate-800 mb-1">Atenciosamente,</p>
                                   <p className="text-slate-600">--<br />
                                     <strong><em>{ticket.user?.name || 'Alexandre Magno dos Santos Linhares'}</em></strong><br />
-                                    <em>Analista de Suporte Junior<br />
+                                    <em>Analista De Suporte Junior<br />
                                     Senado Federal | PRODASEN | COATEN | SEARP<br />
                                     Ramal: (61) 3303- 2000</em>
                                   </p>

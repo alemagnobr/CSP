@@ -274,12 +274,18 @@ export function parseTicketHtmlSections(html: string | undefined | null): Parsed
 
     // Se NÃO achou Análise técnica/Ações/Resultado, procura seções de Escalonamento (A solicitação / A tratativa / Localização)
     if (sections.length === 0) {
-      const solEl = allElements.find(el => /a\s+solicita[cç][aã]o/i.test(el.textContent || ''));
+      const solEl = allElements.find(el => {
+        const txt = (el.textContent || '').trim().toLowerCase();
+        return txt === 'a solicitação' || txt === 'a solicitacao' || txt === 'a solicitação:' || txt === 'a solicitacao:';
+      });
       if (solEl) {
-        const parent = solEl.closest('div') || solEl.parentElement;
+        // Extrai apenas o texto logo após "A solicitação:" até o próximo bloco <div> ou <p>
+        const parent = solEl.parentElement;
         if (parent) {
-          let text = cleanSectionText(parent.innerHTML);
-          text = text.replace(/.*a\s+solicita[cç][aã]o:?/i, '').replace(/prezados,?\s*/i, '').trim();
+          const clone = parent.cloneNode(true) as HTMLElement;
+          clone.querySelectorAll('div, p').forEach(child => child.remove());
+          let text = cleanSectionText(clone.innerHTML);
+          text = text.replace(/prezados,?\s*/i, '').replace(/a\s+solicita[cç][aã]o\s*:?\s*/i, '').trim();
           if (text) {
             sections.push({
               id: 'solicitacao',
@@ -291,13 +297,17 @@ export function parseTicketHtmlSections(html: string | undefined | null): Parsed
         }
       }
 
-      const tratEl = allElements.find(el => /a\s+tratativa/i.test(el.textContent || ''));
+      const tratEl = allElements.find(el => {
+        const txt = (el.textContent || '').trim().toLowerCase();
+        return txt === 'a tratativa' || txt === 'a tratativa:';
+      });
       if (tratEl) {
-        const card = tratEl.closest('div');
-        const nextSibling = tratEl.nextElementSibling;
+        const titleContainer = tratEl.tagName === 'U' ? (tratEl.parentElement || tratEl) : tratEl;
+        const card = titleContainer.parentElement;
+        const nextSibling = titleContainer.nextElementSibling;
         const text = nextSibling
           ? cleanSectionText(nextSibling.innerHTML)
-          : (card ? cleanSectionText(card.innerHTML).replace(/a\s+tratativa/i, '').trim() : '');
+          : (card ? cleanSectionText(card.innerHTML).replace(/a\s+tratativa:?/i, '').trim() : '');
         if (text) {
           sections.push({
             id: 'tratativa',
@@ -310,10 +320,14 @@ export function parseTicketHtmlSections(html: string | undefined | null): Parsed
 
       const locEl = allElements.find(el => {
         const txt = (el.textContent || '').trim().toLowerCase();
-        return txt === 'localização' || txt === 'localizacao' || txt === 'dados do escalonamento';
+        return (txt === 'localização' || txt === 'localizacao' || txt === 'dados do escalonamento') &&
+          !el.querySelector('div');
       });
       if (locEl) {
-        const card = locEl.closest('div');
+        const titleContainer = locEl.tagName === 'U' || locEl.tagName === 'B' || locEl.tagName === 'STRONG'
+          ? (locEl.parentElement || locEl)
+          : locEl;
+        const card = titleContainer.parentElement;
         if (card) {
           const clone = card.cloneNode(true) as HTMLElement;
           const titleInClone = clone.querySelector('div, u, b, strong');
@@ -377,7 +391,7 @@ export function buildEscalationTicketHtml(
     const solMatch = raw.match(/<strong>\s*A\s+solicita[cç][aã]o\s*<\/strong>\s*:?\s*(?:&nbsp;)?\s*([^\n<]+)/i) ||
                      raw.match(/A\s+solicita[cç][aã]o\s*:?\s*([^\n<]+)/i);
     if (solMatch && solMatch[1]?.trim()) {
-      solicitacao = solMatch[1].trim();
+      solicitacao = solMatch[1].replace(/&nbsp;/g, ' ').trim();
     } else if (options?.ticket?.title?.trim()) {
       solicitacao = options.ticket.title.trim();
     } else if (options?.ticket?.description?.trim()) {
@@ -427,11 +441,6 @@ export function buildEscalationTicketHtml(
   const isSenado = escDetails?.local === 'Senado' || /\(\s*[xX]\s*\)\s*Senado/i.test(raw) || /no\s+Senado\s*\(\s*[xX]\s*\)/i.test(raw);
   const isExterno = escDetails?.local === 'Externo' || /\(\s*[xX]\s*\)\s*Externo/i.test(raw);
 
-  const setorAbertoLinha = `Setor aberto (${isAberto ? 'x' : ' '}) ou fechado (${isFechado ? 'x' : ' '})`;
-  const localLinha = isExterno
-    ? `Em teletrabalho ( ) ou no Senado ( ) ou Externo (x)`
-    : `Em teletrabalho (${isTele ? 'x' : ' '}) ou no Senado (${isSenado ? 'x' : ' '})`;
-
   // Aposentado
   const isAposentado = !!(
     escDetails?.isAposentado ||
@@ -442,62 +451,14 @@ export function buildEscalationTicketHtml(
   );
 
   const localizacaoCardHtml = isAposentado
-    ? `<!-- LOCALIZAÇÃO (APOSENTADO) -->
-<div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px 12px; background:#ffffff">
-<div style="font-weight:bold; margin-bottom:4px"><u>Localização</u></div>
-
-<div><strong>Cliente</strong>:&nbsp;Aposentado</div>
-
-<div>Contato:&nbsp;${contato}</div>
-</div>`
-    : `<!-- LOCALIZAÇÃO -->
-<div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px 12px; background:#ffffff">
-<div style="font-weight:bold; margin-bottom:4px"><u>Localização</u></div>
-
-<div>Setor:&nbsp;${setor}</div>
-
-<div>Edifício:&nbsp;${edificio}</div>
-
-<div>Complemento:&nbsp;${complemento}</div>
-
-<div>Ponto de referência:&nbsp;${pontoReferencia}</div>
-
-<div>Contato:&nbsp;${contato}</div>
-
-<div>${setorAbertoLinha}</div>
-
-<div>${localLinha}</div>
-</div>`;
+    ? `<div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px 12px; background:#ffffff"><div style="font-weight:bold; margin-bottom:4px"><u>Localização</u></div><div><strong>Cliente</strong>:&nbsp;Aposentado</div><div>Contato:&nbsp;${contato}</div></div>`
+    : `<div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px 12px; background:#ffffff"><div style="font-weight:bold; margin-bottom:4px"><u>Localização</u></div><div>Setor:&nbsp;${setor}</div><div>Edifício:&nbsp;${edificio}</div><div>Complemento:&nbsp;${complemento}</div><div>Ponto de referência:&nbsp;${pontoReferencia}</div><div>Contato:&nbsp;${contato}</div><div style="margin-top:6px">Setor:&nbsp; (${isAberto ? 'x' : ' '}) Aberto&nbsp;&nbsp; (${isFechado ? 'x' : ' '}) Fechado</div><div style="margin-top:4px">Local:&nbsp; (${isTele ? 'x' : ' '}) Teletrabalho&nbsp;&nbsp; (${isSenado ? 'x' : ' '}) Senado&nbsp;&nbsp; (${isExterno ? 'x' : ' '}) Externo</div></div>`;
 
   // Atendente
   const analystName = options?.analystName || options?.ticket?.user?.name || 'Alexandre Magno dos Santos Linhares';
   const analystRamal = options?.analystRamal || '(61) 3303- 2000';
 
-  return `<!-- ENCAMINHAMENTO PARA ATENDIMENTO ESPECIALIZADO – MODELO PARA ATENDENTE -->
-<div style="font-family:Arial,Helvetica,sans-serif; font-size:12px; color:#111827"><!-- TEXTO INICIAL -->
-<div style="font-size:12px; color:#000000; margin-bottom:8px"><strong>Prezados,</strong><br />
-<br />
-<strong>A solicitação</strong>:&nbsp;${solicitacao}</div>
-<!-- CAIXA BASE -->
-
-<div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px 14px; background:#fafafa; margin-top:10px; margin-right:0; margin-bottom:10px; margin-left:0"><!-- ATENDIMENTO ESPECIALIZADO -->
-<div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px 12px; margin-bottom:8px; background:#ffffff">
-<div style="font-weight:bold; margin-bottom:4px"><u>A tratativa</u></div>
-
-<div>${tratativa}</div>
-</div>
-${localizacaoCardHtml}
-</div>
-<!-- /CAIXA BASE -->
-
-<p>Atenciosamente,</p>
-
-<p>--<br />
-<strong><em>${analystName}</em></strong><br />
-<em>Analista de Suporte Junior<br />
-Senado Federal | PRODASEN | COATEN | SEARP<br />
-Ramal: ${analystRamal}</em></p>
-</div>`.trim();
+  return `<div style="font-size:12px; color:#000000; margin-bottom:8px"><strong>Prezados,</strong><br /><br /><strong>A solicitação</strong>:&nbsp;${solicitacao}<div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px 14px; background:#fafafa; margin:10px 0 10px 0"><div style="border:1px solid #e5e7eb; border-radius:10px; padding:10px 12px; margin-bottom:8px; background:#ffffff"><div style="font-weight:bold; margin-bottom:4px"><u>A tratativa</u></div><div>${tratativa}</div></div>${localizacaoCardHtml}</div><p>Atenciosamente,</p><p>--<br /><strong><em>${analystName}</em></strong><br /><em>Analista De Suporte Junior<br />Senado Federal | PRODASEN | COATEN | SEARP<br />Ramal: ${analystRamal}</em></p><p><img alt="" height="29" src="https://capri.senado.leg.br/otrs/index.pl?Action=AgentTicketAttachment;Subaction=HTMLView;TicketID=881370;ArticleID=4547609;FileID=2" width="110" />&nbsp; &nbsp;<img alt="" height="30" src="https://capri.senado.leg.br/otrs/index.pl?Action=AgentTicketAttachment;Subaction=HTMLView;TicketID=881370;ArticleID=4547609;FileID=3" width="383" /></p><p><img alt="" height="15" src="https://capri.senado.leg.br/otrs/index.pl?Action=AgentTicketAttachment;Subaction=HTMLView;TicketID=881370;ArticleID=4547609;FileID=4" width="567" /></p></div>`.trim();
 }
 
 /**
