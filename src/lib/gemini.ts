@@ -1,9 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
-
-// Modelos oficiais suportados pela SDK @google/genai com alta estabilidade e capacidade de cota
-const PRIMARY_GEMINI_MODEL = 'gemini-3.8-flash';
-const FALLBACK_GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.1-flash-lite'];
-
 /**
  * Fecha automaticamente quaisquer tags HTML abertas (<div>, <ul>, <li>, <strong>, etc.)
  * caso a resposta da IA termine incompleta ou truncada.
@@ -12,11 +6,9 @@ export function repairIncompleteHtml(html: string): string {
   if (!html || !html.trim()) return html;
   let fixed = html.trim();
 
-  // Verifica contagem de tags div abertas vs fechadas
   const openDivs = (fixed.match(/<div(\s+[^>]*)?>/gi) || []).length;
   const closeDivs = (fixed.match(/<\/div>/gi) || []).length;
-  
-  // Se faltam fechamentos de li ou ul
+
   const openLis = (fixed.match(/<li(\s+[^>]*)?>/gi) || []).length;
   const closeLis = (fixed.match(/<\/li>/gi) || []).length;
   if (openLis > closeLis) {
@@ -36,62 +28,6 @@ export function repairIncompleteHtml(html: string): string {
   return fixed;
 }
 
-/**
- * Executa uma chamada ao GoogleGenAI com limite de tokens calibrado (1024 tokens)
- * para máxima velocidade sem cortes, timeout de 8s e fallback automático entre múltiplos modelos.
- */
-async function generateGeminiContentWithFallback(
-  ai: GoogleGenAI,
-  prompt: string,
-  preferredModel?: string,
-  customConfig?: any
-): Promise<string> {
-  const modelsToTry = preferredModel 
-    ? [preferredModel, ...FALLBACK_GEMINI_MODELS.filter(m => m !== preferredModel)]
-    : [PRIMARY_GEMINI_MODEL, ...FALLBACK_GEMINI_MODELS];
-
-  let lastError: any = null;
-
-  for (const model of modelsToTry) {
-    try {
-      const generatePromise = ai.models.generateContent({
-        model: model,
-        contents: prompt,
-        config: {
-          temperature: 0.15, // Resposta direta, consistente e sem enrolação
-          maxOutputTokens: 1024, // Limite calibrado para 1024 tokens: resposta rápida sem truncamento
-          ...customConfig
-        }
-      });
-
-      // Timeout de 8 segundos por tentativa para não travar a UI caso o Google oscile
-      const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => reject(new Error(`Timeout de resposta no modelo ${model} (8s excedidos)`)), 8000);
-      });
-
-      const response: any = await Promise.race([generatePromise, timeoutPromise]);
-
-      if (response && response.text) {
-        return repairIncompleteHtml(response.text);
-      }
-    } catch (err: any) {
-      console.warn(`[Gemini] Falha ou sobrecarga no modelo ${model}. Tentando próximo...`, err?.message || err);
-      lastError = err;
-      // Só interrompe a cadeia de modelos se for comprovadamente falha de autenticação (chave inválida ou 403)
-      const errMsg = (err?.message || '').toLowerCase();
-      const isAuthError = (errMsg.includes('api key') && (errMsg.includes('invalid') || errMsg.includes('not found') || errMsg.includes('expired'))) ||
-                          errMsg.includes('permission_denied') ||
-                          errMsg.includes('caller does not have permission');
-      if (isAuthError) {
-        throw err;
-      }
-      // Para qualquer outro erro (UNAVAILABLE, 503, high demand, 429, timeout), continua no próximo modelo da fila!
-    }
-  }
-
-  throw lastError || new Error('Não foi possível obter resposta do Gemini com os modelos disponíveis.');
-}
-
 async function fetchOpenRouter(
   apiKey: string,
   model: string,
@@ -104,7 +40,7 @@ async function fetchOpenRouter(
     ...extraBody
   };
 
-  let res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+  const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -124,13 +60,12 @@ async function fetchOpenRouter(
       errorText = res.statusText;
     }
 
-    // Check if error contains model fallback instruction
     if (errorText.includes('use this slug instead:')) {
       const match = errorText.match(/use this slug instead:\s*([a-zA-Z0-9\-\/_.:]+)/);
       if (match && match[1]) {
         const fallbackModel = match[1].trim();
         console.warn(`Retrying OpenRouter with suggested model slug: ${fallbackModel}`);
-        
+
         const retryPayload = {
           ...payload,
           model: fallbackModel
@@ -168,12 +103,32 @@ async function fetchOpenRouter(
   return await res.json();
 }
 
+async function postToServerApi<T>(endpoint: string, body: any): Promise<T> {
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error || res.statusText || 'Falha na requisição ao servidor.');
+  }
+
+  return await res.json();
+}
+
 export const generateTicketStructure = async (
   apiKey: string,
   provider: 'gemini' | 'openrouter',
   data: any
 ) => {
-  const { description, procedures, verifications, problemSolved, clientValidated, isEscalated, escalationDetails, isFormatMicro, formatMicroDetails, aiGuidelines, aiPromptStandard } = data;
+  if (provider !== 'openrouter') {
+    const response = await postToServerApi<{ result: string }>('/api/structure-ticket', data);
+    return (response.result || '').trim();
+  }
+
+  const { description, procedures, verifications, problemSolved, clientValidated, isEscalated, escalationDetails, isFormatMicro, formatMicroDetails, aiGuidelines } = data;
 
   let guidelinesContext = '';
   if (aiGuidelines && aiGuidelines.length > 0) {
@@ -368,25 +323,24 @@ ${proceduresContext}${guidelinesContext}
 `;
   }
 
-  if (provider === 'openrouter') {
-    const responseData = await fetchOpenRouter(
-      apiKey,
-      data.openRouterModel || 'openrouter/free',
-      [{ role: 'user', content: prompt }],
-      { max_tokens: 2048, temperature: 0.15 }
-    );
-    const content = responseData.choices?.[0]?.message?.content || '';
-    return content.trim().replace(/^```[a-z]*\s*/i, '').replace(/```$/i, '').trim();
-  } else {
-    const ai = new GoogleGenAI({ apiKey });
-    const text = await generateGeminiContentWithFallback(ai, prompt, data.geminiModel, { maxOutputTokens: 1024, temperature: 0.15 });
-    return text.trim().replace(/^```[a-z]*\s*/i, '').replace(/```$/i, '').trim();
-  }
+  const responseData = await fetchOpenRouter(
+    apiKey,
+    data.openRouterModel || 'openrouter/free',
+    [{ role: 'user', content: prompt }],
+    { max_tokens: 2048, temperature: 0.15 }
+  );
+  const content = responseData.choices?.[0]?.message?.content || '';
+  return content.trim().replace(/^```[a-z]*\s*/i, '').replace(/```$/i, '').trim();
 };
 
 export const searchSolutions = async (apiKey: string, provider: 'gemini' | 'openrouter', data: any) => {
+  if (provider !== 'openrouter') {
+    const response = await postToServerApi<{ result: any }>('/api/search-solutions', data);
+    return response.result || { faqs: [], orientations: [], technicalDoubts: [], informations: [], procedures: [], tickets: [] };
+  }
+
   const { description, faqs, procedures, orientations, technicalDoubts, informations, tickets } = data;
-  
+
   const prompt = `Você é um mecanismo inteligente de indexação e localização da base de conhecimento de suporte técnico.
 IMPORTANTE: Você NÃO deve gerar textos, explicações, soluções ou inventar respostas. Sua ÚNICA função é apontar os links/IDs dos itens já cadastrados no aplicativo que possuem relação direta ou contextual com o problema relatado.
 
@@ -464,59 +418,26 @@ Formato JSON esperado:
   "tickets": ["id_chamado1"]
 }`;
 
-  if (provider === 'openrouter') {
-    const responseData = await fetchOpenRouter(
-      apiKey,
-      data.openRouterModel || 'openrouter/free',
-      [{ role: 'user', content: prompt }],
-      { response_format: { type: 'json_object' }, max_tokens: 1200 }
-    );
-    const resultText = responseData.choices?.[0]?.message?.content || '{}';
-    
-    try {
-      const parsed = JSON.parse(resultText);
-      return {
-        faqs: parsed.faqs || [],
-        orientations: parsed.orientations || [],
-        technicalDoubts: parsed.technicalDoubts || [],
-        informations: parsed.informations || [],
-        procedures: parsed.procedures || [],
-        tickets: parsed.tickets || []
-      };
-    } catch (e) {
-      return { faqs: [], orientations: [], technicalDoubts: [], informations: [], procedures: [], tickets: [] };
-    }
-  } else {
-    const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.1-flash-lite',
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: "object",
-          properties: {
-            faqs: { type: "array", items: { type: "string" } },
-            orientations: { type: "array", items: { type: "string" } },
-            technicalDoubts: { type: "array", items: { type: "string" } },
-            informations: { type: "array", items: { type: "string" } },
-            procedures: { type: "array", items: { type: "string" } },
-            tickets: { type: "array", items: { type: "string" } }
-          }
-        }
-      }
-    });
+  const responseData = await fetchOpenRouter(
+    apiKey,
+    data.openRouterModel || 'openrouter/free',
+    [{ role: 'user', content: prompt }],
+    { response_format: { type: 'json_object' }, max_tokens: 1200 }
+  );
+  const resultText = responseData.choices?.[0]?.message?.content || '{}';
 
-    const resultText = response.text;
-    let resultJson = { faqs: [], orientations: [], technicalDoubts: [], informations: [], procedures: [], tickets: [] };
-    if (resultText) {
-      try {
-        resultJson = JSON.parse(resultText);
-      } catch (e) {
-        console.error("Failed to parse AI response as JSON", e);
-      }
-    }
-    return resultJson;
+  try {
+    const parsed = JSON.parse(resultText);
+    return {
+      faqs: parsed.faqs || [],
+      orientations: parsed.orientations || [],
+      technicalDoubts: parsed.technicalDoubts || [],
+      informations: parsed.informations || [],
+      procedures: parsed.procedures || [],
+      tickets: parsed.tickets || []
+    };
+  } catch (e) {
+    return { faqs: [], orientations: [], technicalDoubts: [], informations: [], procedures: [], tickets: [] };
   }
 };
 
@@ -525,6 +446,11 @@ export const generateProfessionalTitle = async (
   provider: 'gemini' | 'openrouter',
   data: { currentTitle?: string; description?: string; category?: string; openRouterModel?: string }
 ): Promise<string> => {
+  if (provider !== 'openrouter') {
+    const response = await postToServerApi<{ result: string }>('/api/generate-title', data);
+    return (response.result || '').trim();
+  }
+
   const { currentTitle, description, category, openRouterModel } = data;
 
   const prompt = `Você é um especialista em suporte de TI e ITSM.
@@ -539,20 +465,14 @@ Requisitos para o Título:
 - Se o usuário digitou um título básico (ex: "micro lento", "imp sem funcionar"), transforme-o na versão técnica e formal correspondente.
 - Retorne APENAS o título gerado, sem aspas, sem formatação markdown, sem comentários ou explicações adicionais.`;
 
-  if (provider === 'openrouter') {
-    const responseData = await fetchOpenRouter(
-      apiKey,
-      openRouterModel || 'openrouter/free',
-      [{ role: 'user', content: prompt }],
-      { max_tokens: 100 }
-    );
-    const content = responseData.choices?.[0]?.message?.content || '';
-    return content.trim().replace(/^["']|["']$/g, '').replace(/```/g, '');
-  } else {
-    const ai = new GoogleGenAI({ apiKey });
-    const content = await generateGeminiContentWithFallback(ai, prompt, undefined, { maxOutputTokens: 100, temperature: 0.1 });
-    return content.trim().replace(/^["']|["']$/g, '').replace(/```/g, '');
-  }
+  const responseData = await fetchOpenRouter(
+    apiKey,
+    openRouterModel || 'openrouter/free',
+    [{ role: 'user', content: prompt }],
+    { max_tokens: 100 }
+  );
+  const content = responseData.choices?.[0]?.message?.content || '';
+  return content.trim().replace(/^["']|["']$/g, '').replace(/```/g, '');
 };
 
 export function formatAiError(errorMsg: string, provider: 'gemini' | 'openrouter'): string {
@@ -561,11 +481,17 @@ export function formatAiError(errorMsg: string, provider: 'gemini' | 'openrouter
     if (parsed.error) {
       const innerMessage = parsed.error.message || '';
       const status = parsed.error.status || '';
-      
-      if (status === 'PERMISSION_DENIED' || innerMessage.includes('permission') || innerMessage.includes('denied')) {
-        return `Acesso Negado (403): O Google Gemini recusou a chamada. Verifique se a sua Chave de API do Gemini nas Configurações é válida e está ativa no Google AI Studio.`;
+      const lowerInner = innerMessage.toLowerCase();
+      const rawLower = errorMsg.toLowerCase();
+
+      if (status === 'PERMISSION_DENIED' || lowerInner.includes('permission') || lowerInner.includes('denied')) {
+        return `Acesso Negado (403): O Google Gemini recusou a chamada. Verifique a chave de API do Gemini no painel Settings > Secrets.`;
       }
-      
+
+      if (rawLower.includes('api_key_invalid') || lowerInner.includes('api key not valid') || lowerInner.includes('invalid api key')) {
+        return `Chave de API do Gemini inválida ou não configurada no servidor. Verifique a chave em Settings > Secrets.`;
+      }
+
       return `${status ? `Erro [${status}]: ` : ''}${innerMessage || errorMsg}`;
     }
   } catch (e) {
@@ -573,13 +499,16 @@ export function formatAiError(errorMsg: string, provider: 'gemini' | 'openrouter
   }
 
   const lowerMsg = errorMsg.toLowerCase();
-  
+
   if (lowerMsg.includes('permission_denied') || lowerMsg.includes('caller does not have permission') || lowerMsg.includes('403')) {
-    return `Acesso Negado: Chave de API do Gemini inválida ou sem permissão. Por favor, verifique se inseriu a chave correta e se ela está ativa no console do Google AI Studio.`;
+    return `Acesso Negado: Verifique a chave de API do Gemini configurada no painel Settings > Secrets.`;
   }
-  
-  if (lowerMsg.includes('api key not found') || lowerMsg.includes('invalid api key') || lowerMsg.includes('api_key_invalid')) {
-    return `Chave de API inválida: A chave fornecida para o provedor ${provider === 'gemini' ? 'Gemini' : 'OpenRouter'} não é válida. Verifique se copiou a chave inteira corretamente nas Configurações.`;
+
+  if (lowerMsg.includes('api key not found') || lowerMsg.includes('api key not valid') || lowerMsg.includes('invalid api key') || lowerMsg.includes('api_key_invalid') || lowerMsg.includes('gemini_api_key')) {
+    if (provider === 'gemini') {
+      return `Chave de API do Gemini não configurada ou inválida no servidor. Verifique a configuração em Settings > Secrets.`;
+    }
+    return `Chave de API inválida: A chave fornecida para o provedor OpenRouter não é válida. Verifique se copiou a chave inteira corretamente nas Configurações.`;
   }
 
   if (provider === 'gemini') {
@@ -592,7 +521,7 @@ export function formatAiError(errorMsg: string, provider: 'gemini' | 'openrouter
     if (lowerMsg.includes('unavailable') || lowerMsg.includes('free')) {
       return `Modelo Gratuito Indisponível no OpenRouter: O modelo gratuito selecionado está temporariamente indisponível ou com fila. Tente selecionar outro modelo gratuito (como DeepSeek R1 Free, Llama 3.3 Free ou Qwen 2.5 Free) no menu de IA na barra superior ou nas Configurações, ou use o Google Gemini diretamente!`;
     }
-    
+
     if (lowerMsg.includes('credit') || lowerMsg.includes('insufficient_funds') || lowerMsg.includes('balance') || lowerMsg.includes('insufficient credits')) {
       return `Crédito Insuficiente: Sua conta no OpenRouter não possui saldo/crédito para realizar essa chamada com o modelo pago recomendado de fallback. Por favor, adicione saldo ao OpenRouter ou use o Google Gemini diretamente.`;
     }
@@ -600,4 +529,3 @@ export function formatAiError(errorMsg: string, provider: 'gemini' | 'openrouter
 
   return errorMsg;
 }
-

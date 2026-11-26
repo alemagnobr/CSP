@@ -71,8 +71,7 @@ export function SettingsPanel({ appSettings, onUpdateSettings }: SettingsPanelPr
   const [localClosingText, setLocalClosingText] = useState(appSettings.closingText);
   const [localAiPromptStandard, setLocalAiPromptStandard] = useState(appSettings.aiPromptStandard || '');
   const [localAiPromptEscalated, setLocalAiPromptEscalated] = useState(appSettings.aiPromptEscalated || '');
-  const [localGeminiApiKey, setLocalGeminiApiKey] = useState(appSettings.geminiApiKey || '');
-  const [localGeminiModel, setLocalGeminiModel] = useState(appSettings.geminiModel || 'gemini-3.8-flash');
+  const [localGeminiModel, setLocalGeminiModel] = useState(appSettings.geminiModel || 'gemini-4-hydrogen');
   const [localOpenRouterApiKey, setLocalOpenRouterApiKey] = useState(appSettings.openRouterApiKey || '');
   const [localOpenRouterModel, setLocalOpenRouterModel] = useState(appSettings.openRouterModel || 'openrouter/free');
   
@@ -86,16 +85,14 @@ export function SettingsPanel({ appSettings, onUpdateSettings }: SettingsPanelPr
     setLocalClosingText(appSettings.closingText);
     setLocalAiPromptStandard(appSettings.aiPromptStandard || '');
     setLocalAiPromptEscalated(appSettings.aiPromptEscalated || '');
-    setLocalGeminiApiKey(appSettings.geminiApiKey || '');
-    setLocalGeminiModel(appSettings.geminiModel || 'gemini-3.8-flash');
+    setLocalGeminiModel(appSettings.geminiModel || 'gemini-4-hydrogen');
     setLocalOpenRouterApiKey(appSettings.openRouterApiKey || '');
     setLocalOpenRouterModel(appSettings.openRouterModel || 'openrouter/free');
-  }, [appSettings.closingText, appSettings.aiPromptStandard, appSettings.aiPromptEscalated, appSettings.geminiApiKey, appSettings.geminiModel, appSettings.openRouterApiKey, appSettings.openRouterModel]);
+  }, [appSettings.closingText, appSettings.aiPromptStandard, appSettings.aiPromptEscalated, appSettings.geminiModel, appSettings.openRouterApiKey, appSettings.openRouterModel]);
 
   const handleSaveApiKeys = () => {
     onUpdateSettings({ 
       ...appSettings, 
-      geminiApiKey: localGeminiApiKey, 
       geminiModel: localGeminiModel,
       openRouterApiKey: localOpenRouterApiKey,
       openRouterModel: localOpenRouterModel
@@ -443,33 +440,19 @@ export function SettingsPanel({ appSettings, onUpdateSettings }: SettingsPanelPr
         </div>
 
         <div className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Chave Gemini API</label>
-            <div className="flex gap-2">
-              <input
-                type="password"
-                value={localGeminiApiKey}
-                onChange={(e) => setLocalGeminiApiKey(e.target.value)}
-                placeholder="AIzaSy..."
-                className="flex-1 px-4 py-2 border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          </div>
-
           {(appSettings.aiProvider === 'gemini' || !appSettings.aiProvider) && (
             <div>
               <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Modelo Gemini</label>
               <select
-                value={localGeminiModel}
+                value={localGeminiModel === 'gemini-3.1-flash-lite' ? 'gemini-3.1-flash-lite' : 'gemini-4-hydrogen'}
                 onChange={(e) => setLocalGeminiModel(e.target.value)}
                 className="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
-                <option value="gemini-3.8-flash">Gemini 3.8 Flash (Estabilidade Máxima e Alta Cota) - Recomendado</option>
+                <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (Recomendado)</option>
                 <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (Ultra-Rápido)</option>
-                <option value="gemini-flash-latest">Gemini Flash Latest</option>
               </select>
               <p className="text-[11px] text-slate-400 mt-1">
-                ⚡ O modelo Gemini 3.8 Flash possui alta capacidade e estabilidade nos servidores do Google, evitando erros de sobrecarga.
+                ⚡ As chamadas do Google Gemini são executadas automaticamente pelo servidor, sem necessidade de configurar chave no navegador.
               </p>
             </div>
           )}
@@ -519,8 +502,7 @@ export function SettingsPanel({ appSettings, onUpdateSettings }: SettingsPanelPr
             <button
               onClick={handleSaveApiKeys}
               disabled={
-                localGeminiApiKey === (appSettings.geminiApiKey || '') && 
-                localGeminiModel === (appSettings.geminiModel || 'gemini-3.8-flash') &&
+                localGeminiModel === (appSettings.geminiModel || 'gemini-4-hydrogen') &&
                 localOpenRouterApiKey === (appSettings.openRouterApiKey || '') &&
                 localOpenRouterModel === (appSettings.openRouterModel || 'openrouter/free')
               }

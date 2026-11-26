@@ -108,7 +108,7 @@ O texto é:
     aiPromptStandard: defaultAiPromptStandard,
     aiPromptEscalated: defaultAiPromptEscalated,
     aiProvider: 'gemini',
-    geminiModel: 'gemini-3.8-flash',
+    geminiModel: 'gemini-4-hydrogen',
     defaultSlaTimeFilter: 'month',
     faqs: initialFaqs
   });

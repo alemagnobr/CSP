@@ -343,10 +343,10 @@ export function TicketForm({ ticket, onUpdate, onFinish, onDuplicate, onUpdateSe
     setAiError(null);
     
     const provider = appSettings.aiProvider || 'gemini';
-    const apiKey = provider === 'openrouter' ? appSettings.openRouterApiKey : appSettings.geminiApiKey;
+    const apiKey = provider === 'openrouter' ? (appSettings.openRouterApiKey || '') : '';
 
-    if (!apiKey) {
-      setAiError(`Por favor, configure sua chave da API ${provider === 'openrouter' ? 'OpenRouter' : 'Gemini'} nas Configurações primeiro.`);
+    if (provider === 'openrouter' && !apiKey) {
+      setAiError('Por favor, configure sua chave da API OpenRouter nas Configurações primeiro.');
       return;
     }
     
@@ -437,10 +437,10 @@ ${resultSentence}${validSentence || 'Procedimento concluído com sucesso.'}`.tri
     setAiError(null);
 
     const provider = appSettings.aiProvider || 'gemini';
-    const apiKey = provider === 'openrouter' ? appSettings.openRouterApiKey : appSettings.geminiApiKey;
+    const apiKey = provider === 'openrouter' ? (appSettings.openRouterApiKey || '') : '';
 
-    if (!apiKey) {
-      setAiError(`Por favor, configure sua chave da API ${provider === 'openrouter' ? 'OpenRouter' : 'Gemini'} nas Configurações primeiro.`);
+    if (provider === 'openrouter' && !apiKey) {
+      setAiError('Por favor, configure sua chave da API OpenRouter nas Configurações primeiro.');
       return;
     }
     
@@ -525,10 +525,10 @@ ${resultSentence}${validSentence || 'Procedimento concluído com sucesso.'}`.tri
   const handleGenerateTitle = async () => {
     setAiError(null);
     const provider = appSettings.aiProvider || 'gemini';
-    const apiKey = provider === 'openrouter' ? appSettings.openRouterApiKey : appSettings.geminiApiKey;
+    const apiKey = provider === 'openrouter' ? (appSettings.openRouterApiKey || '') : '';
 
-    if (!apiKey) {
-      setAiError(`Por favor, configure sua chave da API ${provider === 'openrouter' ? 'OpenRouter' : 'Gemini'} nas Configurações primeiro.`);
+    if (provider === 'openrouter' && !apiKey) {
+      setAiError('Por favor, configure sua chave da API OpenRouter nas Configurações primeiro.');
       return;
     }
 
