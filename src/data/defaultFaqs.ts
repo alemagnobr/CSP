@@ -7694,7 +7694,7 @@ Observação: Caso seja necessário instalar a versão mais atualizada do iTunes
     attachments: [
       {
         name: 'iTunes (Apple) – Instalação.pdf',
-        size: '464.9 KBytes',
+        size: '517.7 KBytes',
         url: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;Subaction=DownloadAttachment;ItemID=958;FileID=13711'
       }
     ],
@@ -7714,8 +7714,8 @@ Observação: Caso seja necessário instalar a versão mais atualizada do iTunes
       estado: 'interno (atendente)',
       validade: 'válido',
       criado: '23/01/2024 17:27 (Leonardo Silva de Amarante)',
-      alterado: '10/09/2025 10:49 (Mayara Sales)',
-      atualizadoEm: '13.03.2025',
+      alterado: '21/09/2026 12:12 (Mayara Sales)',
+      atualizadoEm: '21/09/2026',
       paginaOriginal: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=958;Nav=',
       itemId: '958'
     }

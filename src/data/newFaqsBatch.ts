@@ -2122,7 +2122,7 @@ O problema de lentidão ou travamento no Windows pode ser causado por diferentes
 6. Após realizar todos os procedimentos, se o micro ainda apresentar lentidão, siga o fluxo de atendimento para diagnóstico de hardware/Nível 2.`,
     relatedLinks: [
       {
-        title: 'Windows – Disco (C:) cheio',
+        title: 'Disco (C:) sem espaço',
         url: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=736;Nav='
       },
       {
@@ -4413,10 +4413,10 @@ A definição de aplicativo padrão por tipo de arquivo, extensão ou protocolo 
   {
     id: 'faq-1000736',
     faqNumber: '1000736',
-    name: 'Windows – Disco (C:) cheio',
+    name: 'Disco (C:) sem espaço',
     type: 'Incidente',
     service: 'Suporte a software de estações de trabalho',
-    subject: 'Disco C: Cheio',
+    subject: 'Disco (C:) sem espaço',
     category: 'SISTEMAS OPERACIONAIS',
     subCategory: 'WINDOWS',
     system: 'WINDOWS',
@@ -4468,8 +4468,8 @@ Caso a unidade continue com espaço crítico, consulte o procedimento de suporte
     originalLink: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=736;Nav=',
     attachments: [
       {
-        name: 'Windows – Disco (C) Cheio.pdf',
-        size: '369.8 KBytes',
+        name: 'Disco (C) sem espaço.pdf',
+        size: '298.7 KBytes',
         url: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;Subaction=DownloadAttachment;ItemID=736;FileID=15459'
       }
     ],
@@ -4487,14 +4487,219 @@ Caso a unidade continue com espaço crítico, consulte o procedimento de suporte
     adminInfo: {
       caminho: 'FAQ > CENTRAL DE ATENDIMENTO > APLICATIVOS > COMERCIAIS > SISTEMAS OPERACIONAIS > WINDOWS > INSTALAÇÃO/CONFIGURAÇÃO',
       categoria: 'CENTRAL DE ATENDIMENTO::APLICATIVOS::COMERCIAIS::SISTEMAS OPERACIONAIS::WINDOWS::INSTALAÇÃO/CONFIGURAÇÃO',
-      palavrasChave: '[não informadas]',
+      palavrasChave: 'cheio',
       estado: 'interno (atendente)',
       validade: 'válido',
       criado: '16/01/2024 11:54 (Leonardo Silva de Amarante)',
-      alterado: '24/07/2026 15:31 (Jeferson dos Santos Morais)',
-      atualizadoEm: '23.06.2026',
+      alterado: '23/09/2026 15:54 (Leonardo Silva de Amarante)',
+      atualizadoEm: '23/09/2026',
       paginaOriginal: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=736;Nav=',
       itemId: '736'
+    }
+  },
+  {
+    id: 'faq-10002441',
+    faqNumber: '10002441',
+    name: 'Disco (D:) sem espaço',
+    type: 'Incidente',
+    service: 'Suporte a software de estações de trabalho',
+    subject: 'Disco (D:) sem espaço',
+    category: 'SISTEMAS OPERACIONAIS',
+    subCategory: 'WINDOWS',
+    system: 'WINDOWS',
+    associatedProcedureId: 'proc-windows-disco-d-sem-espaco',
+    observacoes: 'Erro de Disco (D:) sem espaço (cheio). Consulte o anexo oficial Disco (D) sem espaço.pdf no CAPRI.',
+    technicalInfo: 'Conteúdo técnico detalhado disponível no anexo oficial da FAQ (Disco (D) sem espaço.pdf).',
+    procedure: `### 📌 Informações e Orientações
+
+- **Situação:** Unidade de disco **D:** sem espaço disponível (\`cheio\`).
+- **Categoria:** CENTRAL DE ATENDIMENTO::APLICATIVOS::COMERCIAIS::SISTEMAS OPERACIONAIS::WINDOWS::ERRO
+
+---
+
+### 📌 Procedimento
+
+1. Consulte o documento oficial anexo nesta FAQ (**Disco (D) sem espaço.pdf**) para o passo a passo completo.
+2. Caso haja acúmulo de arquivos ou perfis na unidade **D:\\USERS**, verifique também a **FAQ#: 10002254 — Windows – Remover Perfil Local** ou a **FAQ#: 1000736 — Disco (C:) sem espaço**.`,
+    relatedLinks: [
+      {
+        title: 'FAQ#: 1000736 — Disco (C:) sem espaço',
+        url: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=736;Nav='
+      },
+      {
+        title: 'FAQ#: 10002254 — Windows – Remover Perfil Local',
+        url: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2254'
+      }
+    ],
+    originalLink: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2441;Nav=',
+    attachments: [
+      {
+        name: 'Disco (D) sem espaço.pdf',
+        size: '372.6 KBytes',
+        url: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2441;Nav='
+      }
+    ],
+    adminInfo: {
+      caminho: 'FAQ > CENTRAL DE ATENDIMENTO > APLICATIVOS > COMERCIAIS > SISTEMAS OPERACIONAIS > WINDOWS > ERRO',
+      categoria: 'CENTRAL DE ATENDIMENTO::APLICATIVOS::COMERCIAIS::SISTEMAS OPERACIONAIS::WINDOWS::ERRO',
+      palavrasChave: 'cheio',
+      estado: 'interno (atendente)',
+      validade: 'válido',
+      criado: '23/09/2026 15:30 (Leonardo Silva de Amarante)',
+      alterado: '29/10/2026 11:24 (Mayara Sales)',
+      atualizadoEm: '29/10/2026',
+      paginaOriginal: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2441;Nav=',
+      itemId: '2441'
+    }
+  },
+  {
+    id: 'faq-10002438',
+    faqNumber: '10002438',
+    name: 'Erro de assinatura via Bird ID',
+    type: 'Incidente',
+    service: 'Suporte a software de estações de trabalho',
+    subject: 'Erro de assinatura via Bird ID',
+    category: 'APLICATIVOS',
+    subCategory: 'COMERCIAIS',
+    system: 'CERTIFICADO DIGITAL',
+    associatedProcedureId: 'proc-certificado-bird-id-erro-assinatura',
+    observacoes: 'Erro ao realizar assinatura digital utilizando o certificado Bird ID. Consulte o anexo oficial Erro de assinatura via Bird ID.pdf no CAPRI.',
+    technicalInfo: 'Conteúdo técnico detalhado disponível no anexo oficial da FAQ (Erro de assinatura via Bird ID.pdf).',
+    procedure: `### 📌 Informações e Orientações
+
+- **Situação:** Erro ao assinar documentos com o certificado digital **Bird ID**.
+- **Categoria:** CENTRAL DE ATENDIMENTO::APLICATIVOS::COMERCIAIS::CERTIFICADO DIGITAL::ERRO
+
+---
+
+### 📌 Procedimento
+
+1. Consulte o documento oficial anexo nesta FAQ (**Erro de assinatura via Bird ID.pdf**) para o passo a passo completo de diagnóstico e correção.
+2. Caso necessário, verifique também os procedimentos relacionados do Certificado Digital Bird ID (instalação, assinatura de PDF e redefinição de senha).`,
+    relatedLinks: [
+      {
+        title: 'Certificado Digital Bird ID – Instalação (FAQ 549)',
+        url: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=549;Nav='
+      },
+      {
+        title: 'Certificado Digital Bird ID – Assinar PDF',
+        url: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=551;Nav='
+      }
+    ],
+    originalLink: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2438;Nav=',
+    attachments: [
+      {
+        name: 'Erro de assinatura via Bird ID.pdf',
+        size: '396.0 KBytes',
+        url: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2438;Nav='
+      }
+    ],
+    adminInfo: {
+      caminho: 'FAQ > CENTRAL DE ATENDIMENTO > APLICATIVOS > COMERCIAIS > CERTIFICADO DIGITAL > ERRO',
+      categoria: 'CENTRAL DE ATENDIMENTO::APLICATIVOS::COMERCIAIS::CERTIFICADO DIGITAL::ERRO',
+      palavrasChave: '[não informadas]',
+      estado: 'interno (atendente)',
+      validade: 'válido',
+      criado: '21/09/2026 15:00 (Leonardo Silva de Amarante)',
+      alterado: '21/09/2026 15:01 (Leonardo Silva de Amarante)',
+      atualizadoEm: '21/09/2026',
+      paginaOriginal: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2438;Nav=',
+      itemId: '2438'
+    }
+  },
+  {
+    id: 'faq-10002439',
+    faqNumber: '10002439',
+    name: 'Windows Hello - Configuração do PIN',
+    type: 'Requisição de serviço',
+    service: 'Configuração de software',
+    subject: 'Windows Hello - Configuração do PIN',
+    category: 'SISTEMAS OPERACIONAIS',
+    subCategory: 'WINDOWS',
+    system: 'WINDOWS',
+    associatedProcedureId: 'proc-windows-hello-pin',
+    observacoes: 'Configuração do PIN no Windows Hello (MFA, CAS, PIN). Consulte o anexo oficial Windows Hello - Configuração do PIN.pdf no CAPRI.',
+    technicalInfo: 'Conteúdo técnico detalhado disponível no anexo oficial da FAQ (Windows Hello - Configuração do PIN.pdf).',
+    procedure: `### 📌 Informações e Orientações
+
+- **Assunto:** Configuração do PIN através do **Windows Hello** (relacionado a **MFA**, **CAS** e **PIN**).
+- **Categoria:** CENTRAL DE ATENDIMENTO::APLICATIVOS::COMERCIAIS::SISTEMAS OPERACIONAIS::WINDOWS::INSTALAÇÃO/CONFIGURAÇÃO
+
+---
+
+### 📌 Procedimento
+
+1. Consulte o documento oficial anexo nesta FAQ (**Windows Hello - Configuração do PIN.pdf**) para o passo a passo completo de configuração.`,
+    originalLink: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2439;Nav=',
+    attachments: [
+      {
+        name: 'Windows Hello - Configuração do PIN.pdf',
+        size: '401.0 KBytes',
+        url: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2439;Nav='
+      }
+    ],
+    adminInfo: {
+      caminho: 'FAQ > CENTRAL DE ATENDIMENTO > APLICATIVOS > COMERCIAIS > SISTEMAS OPERACIONAIS > WINDOWS > INSTALAÇÃO/CONFIGURAÇÃO',
+      categoria: 'CENTRAL DE ATENDIMENTO::APLICATIVOS::COMERCIAIS::SISTEMAS OPERACIONAIS::WINDOWS::INSTALAÇÃO/CONFIGURAÇÃO',
+      palavrasChave: 'MFA CAS PIN',
+      estado: 'interno (atendente)',
+      validade: 'válido',
+      criado: '23/09/2026 13:01 (Leonardo Silva de Amarante)',
+      alterado: '17/11/2026 16:23 (Leonardo Silva de Amarante)',
+      atualizadoEm: '17/11/2026',
+      paginaOriginal: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2439;Nav=',
+      itemId: '2439'
+    }
+  },
+  {
+    id: 'faq-10002440',
+    faqNumber: '10002440',
+    name: 'Erro ao abrir o Archive',
+    type: 'Incidente',
+    service: 'Suporte e solução de dúvida técnica/operacional',
+    subject: 'Erro ao abrir o Archive',
+    category: 'APLICATIVOS INTERNOS',
+    subCategory: 'CEDOC',
+    system: 'CEDOC',
+    associatedProcedureId: 'proc-cedoc-erro-abrir-archive',
+    observacoes: 'Erro ao abrir o aplicativo Archive (CEDOC / CODM). Consulte o anexo oficial Erro ao abrir o Archive.pdf no CAPRI.',
+    technicalInfo: 'Conteúdo técnico detalhado disponível no anexo oficial da FAQ (Erro ao abrir o Archive.pdf).',
+    procedure: `### 📌 Informações e Orientações
+
+- **Situação:** Erro ao abrir o sistema **Archive** (suíte **CEDOC** / **CODM**).
+- **Categoria:** CENTRAL DE ATENDIMENTO::APLICATIVOS::INTERNOS::CEDOC::ERRO
+
+---
+
+### 📌 Procedimento
+
+1. Consulte o documento oficial anexo nesta FAQ (**Erro ao abrir o Archive.pdf**) para o passo a passo completo de diagnóstico e correção.
+2. Caso seja necessária verificação de acesso ou suporte especializado ao CEDOC, consulte também a **FAQ#: 1000838 — Cedoc**.`,
+    relatedLinks: [
+      {
+        title: 'FAQ#: 1000838 — Cedoc',
+        url: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=838;Nav='
+      }
+    ],
+    originalLink: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2440;Nav=',
+    attachments: [
+      {
+        name: 'Erro ao abrir o Archive.pdf',
+        size: '356.3 KBytes',
+        url: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2440;Nav='
+      }
+    ],
+    adminInfo: {
+      caminho: 'FAQ > CENTRAL DE ATENDIMENTO > APLICATIVOS > INTERNOS > CEDOC > ERRO',
+      categoria: 'CENTRAL DE ATENDIMENTO::APLICATIVOS::INTERNOS::CEDOC::ERRO',
+      palavrasChave: '[não informadas]',
+      estado: 'interno (atendente)',
+      validade: 'válido',
+      criado: '23/09/2026 14:38 (Leonardo Silva de Amarante)',
+      alterado: '23/09/2026 14:38 (Leonardo Silva de Amarante)',
+      atualizadoEm: '23/09/2026',
+      paginaOriginal: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2440;Nav=',
+      itemId: '2440'
     }
   },
   {
@@ -22621,7 +22826,7 @@ Existem duas formas de acesso à Intranet do Senado Federal:
     attachments: [
       {
         name: 'Intranet.pdf',
-        size: '607.9 KBytes',
+        size: '944.1 KBytes',
         url: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;Subaction=DownloadAttachment;ItemID=2350;FileID=16331'
       }
     ],
@@ -22644,12 +22849,12 @@ Existem duas formas de acesso à Intranet do Senado Federal:
     adminInfo: {
       caminho: 'FAQ > CENTRAL DE ATENDIMENTO > MURAL DE AVISOS',
       categoria: 'CENTRAL DE ATENDIMENTO::MURAL DE AVISOS',
-      palavrasChave: 'Intranet acesso portal site senado federal mfa autenticador externo',
+      palavrasChave: 'Intranet acesso portal site senado federal exterior exte',
       estado: 'interno (atendente)',
       validade: 'válido',
       criado: '14/04/2026 13:48 (Mayara Sales)',
-      alterado: '16/04/2026 08:05 (Mayara Sales)',
-      atualizadoEm: '14.04.2026',
+      alterado: '22/09/2026 15:32 (Gabriel Queiroz Pires)',
+      atualizadoEm: '22/09/2026',
       paginaOriginal: 'https://capri.senado.leg.br/otrs/index.pl?Action=AgentFAQZoom;ItemID=2350;Nav=',
       itemId: '2350'
     }
