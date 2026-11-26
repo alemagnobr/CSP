@@ -110,9 +110,18 @@ async function postToServerApi<T>(endpoint: string, body: any): Promise<T> {
     body: JSON.stringify(body),
   });
 
+  const contentType = res.headers.get('content-type') || '';
   if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    throw new Error(errData.error || res.statusText || 'Falha na requisição ao servidor.');
+    if (contentType.includes('application/json')) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.error || `Erro HTTP ${res.status}${res.statusText ? ` (${res.statusText})` : ''}`);
+    }
+    if (res.status === 404) {
+      throw new Error(
+        `Endpoint do servidor não encontrado (HTTP 404). Se você estiver acessando pelo GitHub Pages, utilize a URL do servidor no AI Studio/Cloud Run ou selecione o provedor OpenRouter.`
+      );
+    }
+    throw new Error(`Falha na requisição ao servidor (HTTP ${res.status}${res.statusText ? ` - ${res.statusText}` : ''}).`);
   }
 
   return await res.json();
