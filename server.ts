@@ -58,6 +58,36 @@ function repairIncompleteHtml(html: string): string {
   return fixed;
 }
 
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+function isAuthOrFatalGeminiError(err: any): boolean {
+  const errMsg = (err?.message || '').toLowerCase();
+  return (
+    (errMsg.includes('api key') && (errMsg.includes('invalid') || errMsg.includes('not valid') || errMsg.includes('not found') || errMsg.includes('expired'))) ||
+    errMsg.includes('api_key_invalid') ||
+    errMsg.includes('permission_denied') ||
+    errMsg.includes('caller does not have permission') ||
+    errMsg.includes('invalid_argument')
+  );
+}
+
+function isTransientGeminiError(err: any): boolean {
+  const errMsg = (err?.message || '').toLowerCase();
+  return (
+    errMsg.includes('503') ||
+    errMsg.includes('unavailable') ||
+    errMsg.includes('high demand') ||
+    errMsg.includes('overloaded') ||
+    errMsg.includes('429') ||
+    errMsg.includes('resource_exhausted') ||
+    errMsg.includes('internal') ||
+    errMsg.includes('500') ||
+    errMsg.includes('fetch failed') ||
+    errMsg.includes('econnreset') ||
+    errMsg.includes('etimedout')
+  );
+}
+
 async function generateGeminiContentWithFallback(
   ai: GoogleGenAI,
   prompt: string,
@@ -66,45 +96,78 @@ async function generateGeminiContentWithFallback(
 ): Promise<string> {
   const primary = resolveGeminiModel(preferredModel);
   const modelsToTry = [primary, ...[PRIMARY_GEMINI_MODEL, ...FALLBACK_GEMINI_MODELS].filter(m => m !== primary)];
+  const maxRetries = 3;
+  const retryDelaysMs = [1000, 2000, 3000];
+  const maxTotalMs = 45000;
+  const startedAt = Date.now();
 
   let lastError: any = null;
 
-  for (const model of modelsToTry) {
-    try {
-      const config: Record<string, any> = {
-        ...customConfig,
-      };
-      if (model === 'gemini-4-hydrogen' && !config.thinkingConfig) {
-        config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    if (attempt > 0) {
+      if (Date.now() - startedAt >= maxTotalMs) {
+        break;
+      }
+      const delayMs = retryDelaysMs[attempt - 1] ?? 3000;
+      console.warn(`[Gemini] Retentativa ${attempt}/${maxRetries} após ${delayMs}ms devido à indisponibilidade temporária...`);
+      await sleep(delayMs);
+    }
+
+    let hadTransientError = false;
+
+    for (const model of modelsToTry) {
+      if (Date.now() - startedAt >= maxTotalMs) {
+        break;
       }
 
-      const generatePromise = ai.models.generateContent({
-        model,
-        contents: prompt,
-        config,
-      });
+      const controller = new AbortController();
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error(`Timeout de resposta no modelo ${model} (15s excedidos)`)), 15000);
-      });
+      try {
+        const config: Record<string, any> = {
+          ...customConfig,
+          abortSignal: controller.signal,
+        };
+        if (model === 'gemini-4-hydrogen' && !config.thinkingConfig) {
+          config.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+        }
 
-      const response = await Promise.race([generatePromise, timeoutPromise]);
+        const generatePromise = ai.models.generateContent({
+          model,
+          contents: prompt,
+          config,
+        });
 
-      if (response && response.text) {
-        return response.text;
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(() => {
+            controller.abort();
+            reject(new Error(`Timeout de resposta no modelo ${model} (15s excedidos)`));
+          }, 15000);
+        });
+
+        const response = await Promise.race([generatePromise, timeoutPromise]);
+
+        if (response && response.text) {
+          return response.text;
+        }
+      } catch (err: any) {
+        console.warn(`[Gemini] Falha no modelo ${model} (tentativa ${attempt + 1}/${maxRetries + 1}):`, err?.message || err);
+        lastError = err;
+        if (isAuthOrFatalGeminiError(err)) {
+          throw err;
+        }
+        if (isTransientGeminiError(err)) {
+          hadTransientError = true;
+        }
+      } finally {
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+        }
       }
-    } catch (err: any) {
-      console.warn(`[Gemini] Falha no modelo ${model}. Tentando próximo...`, err?.message || err);
-      lastError = err;
-      const errMsg = (err?.message || '').toLowerCase();
-      const isAuthError =
-        (errMsg.includes('api key') && (errMsg.includes('invalid') || errMsg.includes('not valid') || errMsg.includes('not found') || errMsg.includes('expired'))) ||
-        errMsg.includes('api_key_invalid') ||
-        errMsg.includes('permission_denied') ||
-        errMsg.includes('caller does not have permission');
-      if (isAuthError) {
-        throw err;
-      }
+    }
+
+    if (!hadTransientError) {
+      break;
     }
   }
 
@@ -116,6 +179,7 @@ function getErrorStatus(error: any): number {
   if (msg.includes('permission_denied') || msg.includes('403')) return 403;
   if (msg.includes('api_key_invalid') || msg.includes('invalid api key') || msg.includes('400')) return 400;
   if (msg.includes('resource_exhausted') || msg.includes('429')) return 429;
+  if (msg.includes('unavailable') || msg.includes('high demand') || msg.includes('503')) return 503;
   return 500;
 }
 
@@ -440,26 +504,20 @@ ${JSON.stringify((tickets || []).map((t: any) => ({
 INSTRUÇÕES DE RESPOSTA:
 Retorne EXCLUSIVAMENTE um objeto JSON com os IDs dos itens existentes apontados como relevantes para o operador acessar no app (máximo 4 IDs por categoria). Não crie novos IDs nem escreva respostas. Se não encontrar correspondência, deixe o array vazio [].`;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.1-flash-lite',
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              faqs: { type: Type.ARRAY, items: { type: Type.STRING } },
-              orientations: { type: Type.ARRAY, items: { type: Type.STRING } },
-              technicalDoubts: { type: Type.ARRAY, items: { type: Type.STRING } },
-              informations: { type: Type.ARRAY, items: { type: Type.STRING } },
-              procedures: { type: Type.ARRAY, items: { type: Type.STRING } },
-              tickets: { type: Type.ARRAY, items: { type: Type.STRING } },
-            },
+      const resultText = await generateGeminiContentWithFallback(ai, prompt, 'gemini-3.1-flash-lite', {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            faqs: { type: Type.ARRAY, items: { type: Type.STRING } },
+            orientations: { type: Type.ARRAY, items: { type: Type.STRING } },
+            technicalDoubts: { type: Type.ARRAY, items: { type: Type.STRING } },
+            informations: { type: Type.ARRAY, items: { type: Type.STRING } },
+            procedures: { type: Type.ARRAY, items: { type: Type.STRING } },
+            tickets: { type: Type.ARRAY, items: { type: Type.STRING } },
           },
         },
       });
-
-      const resultText = response.text;
       let resultJson = {
         faqs: [] as string[],
         orientations: [] as string[],
@@ -527,23 +585,16 @@ ${JSON.stringify(faqs.map((f: any) => ({
 
 Se nenhuma FAQ corresponder, retorne matchedFaqId como null e numberAndTitle como null.`;
 
-      const response = await ai.models.generateContent({
-        model: PRIMARY_GEMINI_MODEL,
-        contents: prompt,
-        config: {
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              matchedFaqId: { type: Type.STRING, nullable: true },
-              numberAndTitle: { type: Type.STRING, nullable: true },
-            },
+      const text = await generateGeminiContentWithFallback(ai, prompt, PRIMARY_GEMINI_MODEL, {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            matchedFaqId: { type: Type.STRING, nullable: true },
+            numberAndTitle: { type: Type.STRING, nullable: true },
           },
         },
       });
-
-      const text = response.text;
       let matchedFaqId = null;
       let numberAndTitle = null;
       if (text) {
@@ -612,40 +663,33 @@ DIRETRIZES E REGRAS ESTRITAS (GARANTIA DE ZERO ALUCINAÇÃO):
    - relevanceScore: número inteiro de 50 a 100 indicando o grau de certeza
    - whyMatch: uma frase concisa justificando por que essa FAQ soluciona o caso.`;
 
-      const response = await ai.models.generateContent({
-        model: PRIMARY_GEMINI_MODEL,
-        contents: prompt,
-        config: {
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              diagnosticSummary: { type: Type.STRING },
-              technicalAdvice: { type: Type.STRING },
-              recommendedFaqIds: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
-              },
-              reasonings: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    faqId: { type: Type.STRING },
-                    relevanceScore: { type: Type.INTEGER },
-                    whyMatch: { type: Type.STRING },
-                  },
-                  required: ['faqId', 'relevanceScore', 'whyMatch'],
+      const responseText = await generateGeminiContentWithFallback(ai, prompt, PRIMARY_GEMINI_MODEL, {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            diagnosticSummary: { type: Type.STRING },
+            technicalAdvice: { type: Type.STRING },
+            recommendedFaqIds: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+            reasonings: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  faqId: { type: Type.STRING },
+                  relevanceScore: { type: Type.INTEGER },
+                  whyMatch: { type: Type.STRING },
                 },
+                required: ['faqId', 'relevanceScore', 'whyMatch'],
               },
             },
-            required: ['diagnosticSummary', 'recommendedFaqIds', 'reasonings'],
           },
+          required: ['diagnosticSummary', 'recommendedFaqIds', 'reasonings'],
         },
       });
-
-      const responseText = response.text;
       let parsed = {
         diagnosticSummary: '',
         technicalAdvice: '',
