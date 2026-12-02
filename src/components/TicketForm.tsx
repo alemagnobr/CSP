@@ -343,7 +343,7 @@ export function TicketForm({ ticket, onUpdate, onFinish, onDuplicate, onUpdateSe
     setAiError(null);
     
     const provider = appSettings.aiProvider || 'gemini';
-    const apiKey = provider === 'openrouter' ? (appSettings.openRouterApiKey || '') : '';
+    const apiKey = provider === 'openrouter' ? (appSettings.openRouterApiKey || '').trim() : '';
 
     if (provider === 'openrouter' && !apiKey) {
       setAiError('Por favor, configure sua chave da API OpenRouter nas Configurações primeiro.');
@@ -443,7 +443,7 @@ ${resultSentence}${validSentence || 'Procedimento concluído com sucesso.'}`.tri
     setAiError(null);
 
     const provider = appSettings.aiProvider || 'gemini';
-    const apiKey = provider === 'openrouter' ? (appSettings.openRouterApiKey || '') : '';
+    const apiKey = provider === 'openrouter' ? (appSettings.openRouterApiKey || '').trim() : '';
 
     if (provider === 'openrouter' && !apiKey) {
       setAiError('Por favor, configure sua chave da API OpenRouter nas Configurações primeiro.');
@@ -531,7 +531,7 @@ ${resultSentence}${validSentence || 'Procedimento concluído com sucesso.'}`.tri
   const handleGenerateTitle = async () => {
     setAiError(null);
     const provider = appSettings.aiProvider || 'gemini';
-    const apiKey = provider === 'openrouter' ? (appSettings.openRouterApiKey || '') : '';
+    const apiKey = provider === 'openrouter' ? (appSettings.openRouterApiKey || '').trim() : '';
 
     if (provider === 'openrouter' && !apiKey) {
       setAiError('Por favor, configure sua chave da API OpenRouter nas Configurações primeiro.');
@@ -2513,7 +2513,7 @@ ${resultSentence}${validSentence || 'Procedimento concluído com sucesso.'}`.tri
               )}
               {aiError.includes('PERMISSION_DENIED') && (
                 <div className="mt-2 text-xs text-red-700 font-medium bg-red-100/50 p-2 rounded border border-red-200/50">
-                  💡 Permissão negada pelo Google Gemini. Verifique se a sua chave de API do Gemini nas Configurações é válida e está ativa.
+                  💡 Permissão negada pelo Google Gemini. Verifique se a chave GEMINI_API_KEY em Settings &gt; Secrets é válida e está ativa.
                 </div>
               )}
             </div>

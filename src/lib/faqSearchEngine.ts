@@ -475,8 +475,17 @@ export async function diagnoseFaqContextWithGemini(
   });
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || 'Falha ao consultar IA');
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `Falha ao consultar IA (HTTP ${res.status})`);
+    }
+    if (res.status === 404 || res.status === 405) {
+      throw new Error(
+        `Endpoint do servidor indisponível neste endereço (HTTP ${res.status}). Utilize a URL do servidor no AI Studio/Cloud Run.`
+      );
+    }
+    throw new Error(`Falha ao consultar IA (HTTP ${res.status})`);
   }
 
   const data = await res.json();

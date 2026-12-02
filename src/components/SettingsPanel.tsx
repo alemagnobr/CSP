@@ -91,10 +91,16 @@ export function SettingsPanel({ appSettings, onUpdateSettings }: SettingsPanelPr
   }, [appSettings.closingText, appSettings.aiPromptStandard, appSettings.aiPromptEscalated, appSettings.geminiModel, appSettings.openRouterApiKey, appSettings.openRouterModel]);
 
   const handleSaveApiKeys = () => {
+    const cleanedOpenRouterKey = localOpenRouterApiKey
+      .trim()
+      .replace(/^["']|["']$/g, '')
+      .replace(/^Bearer\s+/i, '')
+      .trim();
+    setLocalOpenRouterApiKey(cleanedOpenRouterKey);
     onUpdateSettings({ 
       ...appSettings, 
       geminiModel: localGeminiModel,
-      openRouterApiKey: localOpenRouterApiKey,
+      openRouterApiKey: cleanedOpenRouterKey,
       openRouterModel: localOpenRouterModel
     });
   };

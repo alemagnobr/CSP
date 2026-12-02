@@ -703,7 +703,7 @@ O texto é:
                 >
                   <div>
                     <div className="font-semibold text-sm">Copilot 365 Senado</div>
-                    <div className="text-xs text-slate-500 mt-0.5">Usa a API nativa do Google Gemini 2.5 Flash</div>
+                    <div className="text-xs text-slate-500 mt-0.5">Usa a API do Google Gemini no servidor</div>
                   </div>
                   {appSettings.aiProvider !== 'openrouter' && (
                     <span className="h-2 w-2 rounded-full bg-indigo-600"></span>

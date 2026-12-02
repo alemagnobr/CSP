@@ -34,6 +34,16 @@ async function fetchOpenRouter(
   messages: any[],
   extraBody: Record<string, any> = {}
 ): Promise<any> {
+  const cleanApiKey = (apiKey || '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
+
+  if (!cleanApiKey) {
+    throw new Error('OpenRouter API Error: Missing Authentication header');
+  }
+
   const payload = {
     model: model,
     messages: messages,
@@ -44,7 +54,7 @@ async function fetchOpenRouter(
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${apiKey}`,
+      'Authorization': `Bearer ${cleanApiKey}`,
       'HTTP-Referer': 'https://ai.studio.google.com/',
       'X-Title': 'SLA Tracker AI'
     },
@@ -75,7 +85,7 @@ async function fetchOpenRouter(
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`,
+            'Authorization': `Bearer ${cleanApiKey}`,
             'HTTP-Referer': 'https://ai.studio.google.com/',
             'X-Title': 'SLA Tracker AI'
           },
@@ -116,9 +126,9 @@ async function postToServerApi<T>(endpoint: string, body: any): Promise<T> {
       const errData = await res.json().catch(() => ({}));
       throw new Error(errData.error || `Erro HTTP ${res.status}${res.statusText ? ` (${res.statusText})` : ''}`);
     }
-    if (res.status === 404) {
+    if (res.status === 404 || res.status === 405) {
       throw new Error(
-        `Endpoint do servidor não encontrado (HTTP 404). Se você estiver acessando pelo GitHub Pages, utilize a URL do servidor no AI Studio/Cloud Run ou selecione o provedor OpenRouter.`
+        `Endpoint do servidor indisponível neste endereço (HTTP ${res.status}). Se você estiver acessando pelo GitHub Pages, utilize a URL do servidor no AI Studio/Cloud Run ou selecione o provedor OpenRouter nas Configurações.`
       );
     }
     throw new Error(`Falha na requisição ao servidor (HTTP ${res.status}${res.statusText ? ` - ${res.statusText}` : ''}).`);
@@ -527,6 +537,16 @@ export function formatAiError(errorMsg: string, provider: 'gemini' | 'openrouter
   }
 
   if (provider === 'openrouter') {
+    if (
+      lowerMsg.includes('missing authentication header') ||
+      lowerMsg.includes('no api key in the authorization header') ||
+      lowerMsg.includes('user not found') ||
+      lowerMsg.includes('unauthorized') ||
+      lowerMsg.includes('401')
+    ) {
+      return `Chave da API OpenRouter ausente ou inválida: Verifique se você salvou uma chave OpenRouter válida (iniciando com "sk-or-v1-...") em Configurações > Provedor e Chaves de IA, sem espaços extras ou prefixo "Bearer".`;
+    }
+
     if (lowerMsg.includes('unavailable') || lowerMsg.includes('free')) {
       return `Modelo Gratuito Indisponível no OpenRouter: O modelo gratuito selecionado está temporariamente indisponível ou com fila. Tente selecionar outro modelo gratuito (como DeepSeek R1 Free, Llama 3.3 Free ou Qwen 2.5 Free) no menu de IA na barra superior ou nas Configurações, ou use o Google Gemini diretamente!`;
     }
