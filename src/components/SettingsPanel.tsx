@@ -71,7 +71,6 @@ export function SettingsPanel({ appSettings, onUpdateSettings }: SettingsPanelPr
   const [localClosingText, setLocalClosingText] = useState(appSettings.closingText);
   const [localAiPromptStandard, setLocalAiPromptStandard] = useState(appSettings.aiPromptStandard || '');
   const [localAiPromptEscalated, setLocalAiPromptEscalated] = useState(appSettings.aiPromptEscalated || '');
-  const [localGeminiModel, setLocalGeminiModel] = useState(appSettings.geminiModel || 'gemini-4-hydrogen');
   const [localOpenRouterApiKey, setLocalOpenRouterApiKey] = useState(appSettings.openRouterApiKey || '');
   const [localOpenRouterModel, setLocalOpenRouterModel] = useState(appSettings.openRouterModel || 'openrouter/free');
   
@@ -85,10 +84,9 @@ export function SettingsPanel({ appSettings, onUpdateSettings }: SettingsPanelPr
     setLocalClosingText(appSettings.closingText);
     setLocalAiPromptStandard(appSettings.aiPromptStandard || '');
     setLocalAiPromptEscalated(appSettings.aiPromptEscalated || '');
-    setLocalGeminiModel(appSettings.geminiModel || 'gemini-4-hydrogen');
     setLocalOpenRouterApiKey(appSettings.openRouterApiKey || '');
     setLocalOpenRouterModel(appSettings.openRouterModel || 'openrouter/free');
-  }, [appSettings.closingText, appSettings.aiPromptStandard, appSettings.aiPromptEscalated, appSettings.geminiModel, appSettings.openRouterApiKey, appSettings.openRouterModel]);
+  }, [appSettings.closingText, appSettings.aiPromptStandard, appSettings.aiPromptEscalated, appSettings.openRouterApiKey, appSettings.openRouterModel]);
 
   const handleSaveApiKeys = () => {
     const cleanedOpenRouterKey = localOpenRouterApiKey
@@ -99,14 +97,10 @@ export function SettingsPanel({ appSettings, onUpdateSettings }: SettingsPanelPr
     setLocalOpenRouterApiKey(cleanedOpenRouterKey);
     onUpdateSettings({ 
       ...appSettings, 
-      geminiModel: localGeminiModel,
+      aiProvider: 'openrouter',
       openRouterApiKey: cleanedOpenRouterKey,
       openRouterModel: localOpenRouterModel
     });
-  };
-  
-  const setAiProvider = (provider: 'gemini' | 'openrouter') => {
-    onUpdateSettings({ ...appSettings, aiProvider: provider });
   };
 
   const handleSaveClosingText = () => {
@@ -414,55 +408,15 @@ export function SettingsPanel({ appSettings, onUpdateSettings }: SettingsPanelPr
   return (
     <div className="bg-white border border-slate-200 rounded-xl shadow-sm max-w-2xl mx-auto overflow-hidden">
       <AccordionSection
-        title="Provedor e Chaves de IA"
-        isExpanded={expandedSection === 'gemini'}
-        onToggle={() => toggleSection('gemini')}
+        title="Configurações de IA (OpenRouter)"
+        isExpanded={expandedSection === 'openrouter'}
+        onToggle={() => toggleSection('openrouter')}
       >
         <p className="text-sm text-slate-500 mb-6 mt-4">
-          Selecione o provedor de Inteligência Artificial e insira as chaves correspondentes.
+          Configure sua chave da API OpenRouter e selecione o modelo utilizado para estruturar chamados e diagnosticar FAQs.
         </p>
 
-        <div className="flex gap-4 mb-6">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input 
-              type="radio" 
-              name="aiProvider" 
-              checked={appSettings.aiProvider === 'gemini' || !appSettings.aiProvider} 
-              onChange={() => setAiProvider('gemini')} 
-              className="text-blue-600 focus:ring-blue-500"
-            />
-            <span className="text-sm font-medium text-slate-700">Google Gemini</span>
-          </label>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input 
-              type="radio" 
-              name="aiProvider" 
-              checked={appSettings.aiProvider === 'openrouter'} 
-              onChange={() => setAiProvider('openrouter')} 
-              className="text-blue-600 focus:ring-blue-500"
-            />
-            <span className="text-sm font-medium text-slate-700">OpenRouter</span>
-          </label>
-        </div>
-
         <div className="space-y-4">
-          {(appSettings.aiProvider === 'gemini' || !appSettings.aiProvider) && (
-            <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Modelo Gemini</label>
-              <select
-                value={localGeminiModel === 'gemini-3.1-flash-lite' ? 'gemini-3.1-flash-lite' : 'gemini-4-hydrogen'}
-                onChange={(e) => setLocalGeminiModel(e.target.value)}
-                className="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (Recomendado)</option>
-                <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash Lite (Ultra-Rápido)</option>
-              </select>
-              <p className="text-[11px] text-slate-400 mt-1">
-                ⚡ As chamadas do Google Gemini são executadas automaticamente pelo servidor, sem necessidade de configurar chave no navegador.
-              </p>
-            </div>
-          )}
-
           <div>
             <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Chave OpenRouter API</label>
             <div className="flex gap-2">
@@ -476,39 +430,40 @@ export function SettingsPanel({ appSettings, onUpdateSettings }: SettingsPanelPr
             </div>
           </div>
 
-          {appSettings.aiProvider === 'openrouter' && (
-            <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Modelo OpenRouter (Modelos Gratuitos)</label>
-              <select
-                value={localOpenRouterModel}
-                onChange={(e) => setLocalOpenRouterModel(e.target.value)}
-                className="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="openrouter/free">⚡ OpenRouter Auto Free (Recomendado - Roteia no melhor gratuito disponível)</option>
-                <option value="meta-llama/llama-3.3-70b-instruct:free">Meta: Llama 3.3 70B Instruct (Grátis)</option>
-                <option value="meta-llama/llama-3.1-8b-instruct:free">Meta: Llama 3.1 8B Instruct (Grátis)</option>
-                <option value="meta-llama/llama-3.2-3b-instruct:free">Meta: Llama 3.2 3B Instruct (Grátis)</option>
-                <option value="meta-llama/llama-3.2-1b-instruct:free">Meta: Llama 3.2 1B Instruct (Grátis)</option>
-                <option value="google/gemma-2-9b-it:free">Google: Gemma 2 9B (Grátis)</option>
-                <option value="qwen/qwen-2.5-72b-instruct:free">Qwen: Qwen 2.5 72B Instruct (Grátis)</option>
-                <option value="qwen/qwen-2.5-coder-32b-instruct:free">Qwen: Qwen 2.5 Coder 32B (Grátis)</option>
-                <option value="deepseek/deepseek-r1:free">DeepSeek: DeepSeek R1 (Grátis)</option>
-                <option value="deepseek/deepseek-chat:free">DeepSeek: DeepSeek V3 / Chat (Grátis)</option>
-                <option value="mistralai/mistral-7b-instruct:free">Mistral: Mistral 7B Instruct (Grátis)</option>
-                <option value="microsoft/phi-3-medium-128k-instruct:free">Microsoft: Phi-3 Medium 128k (Grátis)</option>
-                <option value="microsoft/phi-3-mini-128k-instruct:free">Microsoft: Phi-3 Mini 128k (Grátis)</option>
-              </select>
-              <p className="text-[11px] text-slate-400 mt-1">
-                Todos esses modelos são 100% gratuitos no OpenRouter. Se algum modelo estiver com fila ou lento, selecione outro da lista acima para continuar gerando sem interrupções!
-              </p>
-            </div>
-          )}
+          <div>
+            <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Modelo OpenRouter (Modelos Gratuitos)</label>
+            <select
+              value={localOpenRouterModel}
+              onChange={(e) => setLocalOpenRouterModel(e.target.value)}
+              className="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="openrouter/free">⚡ OpenRouter Auto Free (Recomendado - Roteia no melhor gratuito disponível)</option>
+              <option value="meta-llama/llama-3.3-70b-instruct:free">Meta: Llama 3.3 70B Instruct (Grátis)</option>
+              <option value="meta-llama/llama-3.1-8b-instruct:free">Meta: Llama 3.1 8B Instruct (Grátis)</option>
+              <option value="meta-llama/llama-3.2-3b-instruct:free">Meta: Llama 3.2 3B Instruct (Grátis)</option>
+              <option value="meta-llama/llama-3.2-1b-instruct:free">Meta: Llama 3.2 1B Instruct (Grátis)</option>
+              <option value="google/gemma-4-31b-it:free">Google: Gemma 4 31B (Grátis)</option>
+              <option value="google/gemma-2-9b-it:free">Google: Gemma 2 9B (Grátis)</option>
+              <option value="qwen/qwen-2.5-72b-instruct:free">Qwen: Qwen 2.5 72B Instruct (Grátis)</option>
+              <option value="qwen/qwen-2.5-coder-32b-instruct:free">Qwen: Qwen 2.5 Coder 32B (Grátis)</option>
+              <option value="deepseek/deepseek-r1:free">DeepSeek: DeepSeek R1 (Grátis)</option>
+              <option value="deepseek/deepseek-chat:free">DeepSeek: DeepSeek V3 / Chat (Grátis)</option>
+              <option value="nvidia/nemotron-3-super-120b-a12b:free">NVIDIA: Nemotron 3 120B (Grátis)</option>
+              <option value="inclusionai/ling-3.0-flash:free">Ling 3.0 Flash (Grátis)</option>
+              <option value="poolside/laguna-s-2.1:free">Poolside: Laguna S 2.1 (Grátis)</option>
+              <option value="mistralai/mistral-7b-instruct:free">Mistral: Mistral 7B Instruct (Grátis)</option>
+              <option value="microsoft/phi-3-medium-128k-instruct:free">Microsoft: Phi-3 Medium 128k (Grátis)</option>
+              <option value="microsoft/phi-3-mini-128k-instruct:free">Microsoft: Phi-3 Mini 128k (Grátis)</option>
+            </select>
+            <p className="text-[11px] text-slate-400 mt-1">
+              Todos esses modelos são 100% gratuitos no OpenRouter. Se algum modelo estiver com fila ou lento, selecione outro da lista acima para continuar gerando sem interrupções!
+            </p>
+          </div>
 
           <div className="pt-2">
             <button
               onClick={handleSaveApiKeys}
               disabled={
-                localGeminiModel === (appSettings.geminiModel || 'gemini-4-hydrogen') &&
                 localOpenRouterApiKey === (appSettings.openRouterApiKey || '') &&
                 localOpenRouterModel === (appSettings.openRouterModel || 'openrouter/free')
               }

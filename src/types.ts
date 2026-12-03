@@ -195,10 +195,8 @@ export interface AppSettings {
   systems?: string[];
   orientations?: Orientation[];
   technicalDoubts?: TechnicalDoubt[];
-  aiProvider?: 'gemini' | 'openrouter';
-  geminiModel?: string;
+  aiProvider?: 'openrouter';
   openRouterModel?: string;
-  geminiApiKey?: string;
   openRouterApiKey?: string;
   informations?: Information[];
   shortcuts?: Shortcut[];

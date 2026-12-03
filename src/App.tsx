@@ -29,8 +29,14 @@ const getModelFriendlyName = (modelId?: string) => {
     case 'nvidia/nemotron-3-super-120b-a12b:free': return 'Nemotron 3 120B';
     case 'inclusionai/ling-3.0-flash:free': return 'Ling 3.0 Flash';
     case 'poolside/laguna-s-2.1:free': return 'Laguna S 2.1';
+    case 'meta-llama/llama-3.3-70b-instruct:free': return 'Llama 3.3 70B';
+    case 'meta-llama/llama-3.1-8b-instruct:free': return 'Llama 3.1 8B';
+    case 'qwen/qwen-2.5-72b-instruct:free': return 'Qwen 2.5 72B';
+    case 'qwen/qwen-2.5-coder-32b-instruct:free': return 'Qwen 2.5 Coder 32B';
+    case 'deepseek/deepseek-r1:free': return 'DeepSeek R1';
+    case 'deepseek/deepseek-chat:free': return 'DeepSeek Chat';
     default:
-      return 'Modelo Grátis';
+      return modelId ? modelId.split('/').pop()?.replace(':free', '') || 'Modelo Grátis' : 'OpenRouter Auto (Grátis)';
   }
 };
 
@@ -107,8 +113,7 @@ O texto é:
     aiGuidelines: [],
     aiPromptStandard: defaultAiPromptStandard,
     aiPromptEscalated: defaultAiPromptEscalated,
-    aiProvider: 'gemini',
-    geminiModel: 'gemini-4-hydrogen',
+    aiProvider: 'openrouter',
     defaultSlaTimeFilter: 'month',
     faqs: initialFaqs
   });
@@ -147,6 +152,7 @@ O texto é:
         setAppSettings(prev => ({
           ...prev,
           ...data,
+          aiProvider: 'openrouter',
           slaTargets: {
             min10: 50,
             min15: 70,
@@ -429,10 +435,10 @@ O texto é:
                   <button
                     onClick={() => setIsAiModalOpen(true)}
                     className="px-3 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 text-xs font-bold rounded-full flex items-center gap-1.5 transition-colors cursor-pointer"
-                    title="Clique para alternar o Provedor de IA"
+                    title="Clique para selecionar o modelo OpenRouter"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
-                    {appSettings.aiProvider === 'openrouter' ? `OpenRouter (${getModelFriendlyName(appSettings.openRouterModel)})` : 'Copilot 365 Senado'}
+                    {`OpenRouter (${getModelFriendlyName(appSettings.openRouterModel)})`}
                   </button>
                   <button 
                     onClick={() => signOut(auth)}
@@ -463,10 +469,10 @@ O texto é:
                 <button
                   onClick={() => setIsAiModalOpen(true)}
                   className="px-3 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 text-xs font-bold rounded-full flex items-center gap-1.5 transition-colors cursor-pointer"
-                  title="Clique para alternar o Provedor de IA"
+                  title="Clique para selecionar o modelo OpenRouter"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  {appSettings.aiProvider === 'openrouter' ? `OpenRouter (${getModelFriendlyName(appSettings.openRouterModel)})` : 'Copilot 365 Senado'}
+                  {`OpenRouter (${getModelFriendlyName(appSettings.openRouterModel)})`}
                 </button>
               </div>
             </header>
@@ -487,10 +493,10 @@ O texto é:
                 <button
                   onClick={() => setIsAiModalOpen(true)}
                   className="px-3 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 text-xs font-bold rounded-full flex items-center gap-1.5 transition-colors cursor-pointer"
-                  title="Clique para alternar o Provedor de IA"
+                  title="Clique para selecionar o modelo OpenRouter"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  {appSettings.aiProvider === 'openrouter' ? `OpenRouter (${getModelFriendlyName(appSettings.openRouterModel)})` : 'Copilot 365 Senado'}
+                  {`OpenRouter (${getModelFriendlyName(appSettings.openRouterModel)})`}
                 </button>
               </div>
             </header>
@@ -515,10 +521,10 @@ O texto é:
                 <button
                   onClick={() => setIsAiModalOpen(true)}
                   className="px-3 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 text-xs font-bold rounded-full flex items-center gap-1.5 transition-colors cursor-pointer"
-                  title="Clique para alternar o Provedor de IA"
+                  title="Clique para selecionar o modelo OpenRouter"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  {appSettings.aiProvider === 'openrouter' ? `OpenRouter (${getModelFriendlyName(appSettings.openRouterModel)})` : 'Copilot 365 Senado'}
+                  {`OpenRouter (${getModelFriendlyName(appSettings.openRouterModel)})`}
                 </button>
                 <span className="px-3 py-1 bg-green-100 text-green-700 text-xs font-bold rounded-full flex items-center">ONLINE ({user.displayName || user.email})</span>
                 <button 
@@ -674,7 +680,7 @@ O texto é:
             <div className="p-6 border-b border-slate-100 flex items-center justify-between">
               <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-indigo-600" />
-                Alternar Provedor de IA
+                Modelo de IA (OpenRouter)
               </h3>
               <button 
                 onClick={() => setIsAiModalOpen(false)}
@@ -687,70 +693,34 @@ O texto é:
             </div>
             <div className="p-6 space-y-4">
               <p className="text-sm text-slate-500">
-                Selecione qual Inteligência Artificial deseja utilizar para estruturar e resumir os chamados:
+                Selecione qual modelo da OpenRouter deseja utilizar para estruturar, resumir chamados e diagnosticar FAQs:
               </p>
+
               <div className="space-y-2">
-                <button
-                  onClick={() => {
-                    handleUpdateSettings({ ...appSettings, aiProvider: 'gemini' });
-                    setIsAiModalOpen(false);
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">Modelo OpenRouter (Grátis)</label>
+                <select
+                  value={appSettings.openRouterModel || 'openrouter/free'}
+                  onChange={(e) => {
+                    handleUpdateSettings({ ...appSettings, aiProvider: 'openrouter', openRouterModel: e.target.value });
                   }}
-                  className={`w-full flex items-center justify-between p-4 rounded-lg border text-left transition-all ${
-                    appSettings.aiProvider !== 'openrouter'
-                      ? 'border-indigo-600 bg-indigo-50/50 text-indigo-900 ring-2 ring-indigo-500/20'
-                      : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700'
-                  }`}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <div>
-                    <div className="font-semibold text-sm">Copilot 365 Senado</div>
-                    <div className="text-xs text-slate-500 mt-0.5">Usa a API do Google Gemini no servidor</div>
-                  </div>
-                  {appSettings.aiProvider !== 'openrouter' && (
-                    <span className="h-2 w-2 rounded-full bg-indigo-600"></span>
-                  )}
-                </button>
-
-                <button
-                  onClick={() => {
-                    handleUpdateSettings({ ...appSettings, aiProvider: 'openrouter' });
-                  }}
-                  className={`w-full flex items-center justify-between p-4 rounded-lg border text-left transition-all ${
-                    appSettings.aiProvider === 'openrouter'
-                      ? 'border-indigo-600 bg-indigo-50/50 text-indigo-900 ring-2 ring-indigo-500/20'
-                      : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700'
-                  }`}
-                >
-                  <div>
-                    <div className="font-semibold text-sm">OpenRouter</div>
-                    <div className="text-xs text-slate-500 mt-0.5">Usa a API do OpenRouter com o modelo {getModelFriendlyName(appSettings.openRouterModel)}</div>
-                  </div>
-                  {appSettings.aiProvider === 'openrouter' && (
-                    <span className="h-2 w-2 rounded-full bg-indigo-600"></span>
-                  )}
-                </button>
+                  <option value="openrouter/free">OpenRouter Auto (Recomendado)</option>
+                  <option value="meta-llama/llama-3.3-70b-instruct:free">Meta: Llama 3.3 70B Instruct (Grátis)</option>
+                  <option value="meta-llama/llama-3.1-8b-instruct:free">Meta: Llama 3.1 8B Instruct (Grátis)</option>
+                  <option value="qwen/qwen-2.5-72b-instruct:free">Qwen: Qwen 2.5 72B Instruct (Grátis)</option>
+                  <option value="qwen/qwen-2.5-coder-32b-instruct:free">Qwen: Qwen 2.5 Coder 32B (Grátis)</option>
+                  <option value="deepseek/deepseek-r1:free">DeepSeek: DeepSeek R1 (Grátis)</option>
+                  <option value="deepseek/deepseek-chat:free">DeepSeek: DeepSeek V3 / Chat (Grátis)</option>
+                  <option value="google/gemma-4-31b-it:free">Gemma 4 31B (Google)</option>
+                  <option value="nvidia/nemotron-3-super-120b-a12b:free">Nemotron 3 120B (NVIDIA)</option>
+                  <option value="inclusionai/ling-3.0-flash:free">Ling 3.0 Flash</option>
+                  <option value="poolside/laguna-s-2.1:free">Laguna S 2.1 (Poolside)</option>
+                </select>
+                <p className="text-[11px] text-slate-400 mt-1">
+                  Como esses modelos são gratuitos no OpenRouter, se um deles estiver lento ou congestionado, basta selecionar outro aqui mesmo para continuar usando sem interrupções!
+                </p>
               </div>
-
-              {appSettings.aiProvider === 'openrouter' && (
-                <div className="mt-4 pt-4 border-t border-slate-100 space-y-2">
-                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">Modelo OpenRouter (Grátis)</label>
-                  <select
-                    value={appSettings.openRouterModel || 'openrouter/free'}
-                    onChange={(e) => {
-                      handleUpdateSettings({ ...appSettings, openRouterModel: e.target.value });
-                    }}
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="openrouter/free">OpenRouter Auto (Recomendado)</option>
-                    <option value="google/gemma-4-31b-it:free">Gemma 4 31B (Google)</option>
-                    <option value="nvidia/nemotron-3-super-120b-a12b:free">Nemotron 3 120B (NVIDIA)</option>
-                    <option value="inclusionai/ling-3.0-flash:free">Ling 3.0 Flash</option>
-                    <option value="poolside/laguna-s-2.1:free">Laguna S 2.1 (Poolside)</option>
-                  </select>
-                  <p className="text-[11px] text-slate-400 mt-1">
-                    Como esses modelos são gratuitos no OpenRouter, se um deles estiver lento ou congestionado, basta selecionar outro aqui mesmo para continuar usando sem interrupções!
-                  </p>
-                </div>
-              )}
             </div>
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
               <button

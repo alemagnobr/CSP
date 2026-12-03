@@ -342,10 +342,10 @@ export function TicketForm({ ticket, onUpdate, onFinish, onDuplicate, onUpdateSe
     if (!currentTicket.description.trim()) return;
     setAiError(null);
     
-    const provider = appSettings.aiProvider || 'gemini';
-    const apiKey = provider === 'openrouter' ? (appSettings.openRouterApiKey || '').trim() : '';
+    const provider = 'openrouter' as const;
+    const apiKey = (appSettings.openRouterApiKey || '').trim();
 
-    if (provider === 'openrouter' && !apiKey) {
+    if (!apiKey) {
       setAiError('Por favor, configure sua chave da API OpenRouter nas Configurações primeiro.');
       return;
     }
@@ -373,7 +373,6 @@ export function TicketForm({ ticket, onUpdate, onFinish, onDuplicate, onUpdateSe
         formatMicroDetails: currentTicket.formatMicroDetails,
         aiGuidelines: appSettings.aiGuidelines,
         aiPromptStandard: appSettings.aiPromptStandard,
-        geminiModel: appSettings.geminiModel,
         openRouterModel: appSettings.openRouterModel
       });
       
@@ -442,10 +441,10 @@ ${resultSentence}${validSentence || 'Procedimento concluído com sucesso.'}`.tri
     if (!currentTicket.description.trim()) return;
     setAiError(null);
 
-    const provider = appSettings.aiProvider || 'gemini';
-    const apiKey = provider === 'openrouter' ? (appSettings.openRouterApiKey || '').trim() : '';
+    const provider = 'openrouter' as const;
+    const apiKey = (appSettings.openRouterApiKey || '').trim();
 
-    if (provider === 'openrouter' && !apiKey) {
+    if (!apiKey) {
       setAiError('Por favor, configure sua chave da API OpenRouter nas Configurações primeiro.');
       return;
     }
@@ -530,10 +529,10 @@ ${resultSentence}${validSentence || 'Procedimento concluído com sucesso.'}`.tri
 
   const handleGenerateTitle = async () => {
     setAiError(null);
-    const provider = appSettings.aiProvider || 'gemini';
-    const apiKey = provider === 'openrouter' ? (appSettings.openRouterApiKey || '').trim() : '';
+    const provider = 'openrouter' as const;
+    const apiKey = (appSettings.openRouterApiKey || '').trim();
 
-    if (provider === 'openrouter' && !apiKey) {
+    if (!apiKey) {
       setAiError('Por favor, configure sua chave da API OpenRouter nas Configurações primeiro.');
       return;
     }
@@ -2501,19 +2500,9 @@ ${resultSentence}${validSentence || 'Procedimento concluído com sucesso.'}`.tri
                 </button>
               </div>
 
-              {appSettings.aiProvider === 'openrouter' && aiError.toLowerCase().includes('unavailable') && (
+              {aiError.toLowerCase().includes('unavailable') && (
                 <div className="mt-2 text-xs text-red-700 font-medium bg-red-100/50 p-2 rounded border border-red-200/50">
                   💡 O modelo gratuito selecionado no OpenRouter está congestionado ou indisponível no momento. Tente selecionar outro modelo gratuito (como <strong className="font-bold">DeepSeek R1 Free</strong> ou <strong className="font-bold">Llama 3.3 70B Free</strong>) na barra superior ou nas Configurações!
-                </div>
-              )}
-              {appSettings.aiProvider !== 'openrouter' && (aiError.toLowerCase().includes('unavailable') || aiError.toLowerCase().includes('high demand') || aiError.includes('503')) && (
-                <div className="mt-2 text-xs text-red-700 font-medium bg-red-100/50 p-2 rounded border border-red-200/50">
-                  💡 Os servidores do Google Gemini registraram pico temporário de demanda. O sistema tentou modelos reservas automaticamente. Você pode usar o botão acima <strong>Preencher Estrutura Padrão (Sem IA)</strong> para finalizar imediatamente ou tentar novamente em instantes.
-                </div>
-              )}
-              {aiError.includes('PERMISSION_DENIED') && (
-                <div className="mt-2 text-xs text-red-700 font-medium bg-red-100/50 p-2 rounded border border-red-200/50">
-                  💡 Permissão negada pelo Google Gemini. Verifique se a chave GEMINI_API_KEY em Settings &gt; Secrets é válida e está ativa.
                 </div>
               )}
             </div>

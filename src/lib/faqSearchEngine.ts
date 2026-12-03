@@ -1,4 +1,5 @@
 import { FAQ } from '@/types';
+import { fetchOpenRouter, formatAiError } from '@/lib/gemini';
 
 /**
  * Dicionário de Sinônimos de TI da Central de Atendimento / Senado Federal
@@ -455,41 +456,92 @@ export function getCandidateFaqsForGemini(faqs: FAQ[], rawComplaint: string, max
 }
 
 /**
- * Executa a busca contextual com Gemini 3.8 Flash via endpoint server-side
+ * Executa a busca contextual com IA via OpenRouter
  */
 export async function diagnoseFaqContextWithGemini(
-  complaint: string, 
-  allFaqs: FAQ[]
+  complaint: string,
+  allFaqs: FAQ[],
+  openRouterApiKey?: string,
+  openRouterModel?: string
 ): Promise<GeminiContextDiagnosticResult> {
-  const candidates = getCandidateFaqsForGemini(allFaqs, complaint, 28);
-
-  const res = await fetch('/api/diagnose-faq-context', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      complaint,
-      candidates
-    })
-  });
-
-  if (!res.ok) {
-    const contentType = res.headers.get('content-type') || '';
-    if (contentType.includes('application/json')) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `Falha ao consultar IA (HTTP ${res.status})`);
-    }
-    if (res.status === 404 || res.status === 405) {
-      throw new Error(
-        `Endpoint do servidor indisponível neste endereço (HTTP ${res.status}). Utilize a URL do servidor no AI Studio/Cloud Run.`
-      );
-    }
-    throw new Error(`Falha ao consultar IA (HTTP ${res.status})`);
+  const cleanKey = (openRouterApiKey || '').trim();
+  if (!cleanKey) {
+    throw new Error('Configure sua Chave OpenRouter API em Configurações para usar o diagnóstico com IA.');
   }
 
-  const data = await res.json();
-  const recommendedIds: string[] = data.recommendedFaqIds || [];
+  const candidates = getCandidateFaqsForGemini(allFaqs, complaint, 28);
+  if (candidates.length === 0) {
+    return {
+      diagnosticSummary: 'Nenhuma FAQ candidata disponível para avaliar.',
+      technicalAdvice: '',
+      recommendedFaqIds: [],
+      reasonings: [],
+      matchedFaqs: []
+    };
+  }
+
+  const prompt = `Você é um analista sênior da Central de Atendimento de TI do Senado Federal.
+Sua missão é realizar a triagem do relato do cliente e identificar quais FAQs da lista abaixo de fato solucionam ou explicam o problema relatado.
+
+RELATO DO CLIENTE:
+"${complaint.trim()}"
+
+FAQS CANDIDATAS DISPONÍVEIS (IDs reais da base):
+${JSON.stringify(candidates)}
+
+DIRETRIZES E REGRAS ESTRITAS (GARANTIA DE ZERO ALUCINAÇÃO):
+1. Você SÓ PODE indicar IDs que constam EXATAMENTE na lista de candidatos acima. Jamais invente ou modifique IDs.
+2. Selecione APENAS as FAQs que possuem relação direta com a causa ou solução do problema. Se apenas 1 ou 2 forem pertinentes, retorne apenas elas (máximo 6).
+3. Se NENHUMA FAQ da lista resolver o problema relatado, retorne recommendedFaqIds vazio [].
+4. diagnosticSummary: Uma frase técnica clara resumindo a causa provável ou o contexto do problema relatado.
+5. technicalAdvice: Dica objetiva de atendimento ou verificação inicial.
+6. Retorne EXCLUSIVAMENTE um objeto JSON válido (sem markdown, sem comentários) com este formato exato:
+{
+  "diagnosticSummary": "string",
+  "technicalAdvice": "string",
+  "recommendedFaqIds": ["id1"],
+  "reasonings": [
+    {
+      "faqId": "id1",
+      "relevanceScore": 90,
+      "whyMatch": "string"
+    }
+  ]
+}`;
+
+  let parsed = {
+    diagnosticSummary: '',
+    technicalAdvice: '',
+    recommendedFaqIds: [] as string[],
+    reasonings: [] as { faqId: string; relevanceScore: number; whyMatch: string }[],
+  };
+
+  try {
+    const responseData = await fetchOpenRouter(
+      cleanKey,
+      openRouterModel || 'openrouter/free',
+      [{ role: 'user', content: prompt }],
+      { response_format: { type: 'json_object' }, max_tokens: 1200, temperature: 0.1 }
+    );
+
+    const rawText: string = responseData.choices?.[0]?.message?.content || '{}';
+    const cleanedJson = rawText
+      .trim()
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/```$/i, '')
+      .trim();
+
+    const jsonMatch = cleanedJson.match(/\{[\s\S]*\}/);
+    const jsonToParse = jsonMatch ? jsonMatch[0] : cleanedJson;
+    parsed = JSON.parse(jsonToParse);
+  } catch (err: any) {
+    throw new Error(formatAiError(err?.message || 'Falha ao consultar OpenRouter.', 'openrouter'));
+  }
+
+  const candidateIdSet = new Set(candidates.map(c => c.id));
+  const recommendedIds: string[] = (parsed.recommendedFaqIds || []).filter(id => candidateIdSet.has(id));
+  const validReasonings = (parsed.reasonings || []).filter(r => candidateIdSet.has(r.faqId));
 
   // Mapear apenas FAQs reais presentes no array de FAQs
   const faqMap = new Map<string, FAQ>();
@@ -504,10 +556,10 @@ export async function diagnoseFaqContextWithGemini(
   }
 
   return {
-    diagnosticSummary: data.diagnosticSummary || 'Triagem realizada.',
-    technicalAdvice: data.technicalAdvice || '',
+    diagnosticSummary: parsed.diagnosticSummary || 'Triagem realizada.',
+    technicalAdvice: parsed.technicalAdvice || '',
     recommendedFaqIds: recommendedIds,
-    reasonings: data.reasonings || [],
+    reasonings: validReasonings,
     matchedFaqs
   };
 }

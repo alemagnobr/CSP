@@ -28,7 +28,7 @@ export function repairIncompleteHtml(html: string): string {
   return fixed;
 }
 
-async function fetchOpenRouter(
+export async function fetchOpenRouter(
   apiKey: string,
   model: string,
   messages: any[],
@@ -113,40 +113,11 @@ async function fetchOpenRouter(
   return await res.json();
 }
 
-async function postToServerApi<T>(endpoint: string, body: any): Promise<T> {
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-
-  const contentType = res.headers.get('content-type') || '';
-  if (!res.ok) {
-    if (contentType.includes('application/json')) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData.error || `Erro HTTP ${res.status}${res.statusText ? ` (${res.statusText})` : ''}`);
-    }
-    if (res.status === 404 || res.status === 405) {
-      throw new Error(
-        `Endpoint do servidor indisponível neste endereço (HTTP ${res.status}). Se você estiver acessando pelo GitHub Pages, utilize a URL do servidor no AI Studio/Cloud Run ou selecione o provedor OpenRouter nas Configurações.`
-      );
-    }
-    throw new Error(`Falha na requisição ao servidor (HTTP ${res.status}${res.statusText ? ` - ${res.statusText}` : ''}).`);
-  }
-
-  return await res.json();
-}
-
 export const generateTicketStructure = async (
   apiKey: string,
-  provider: 'gemini' | 'openrouter',
+  _provider: 'openrouter',
   data: any
 ) => {
-  if (provider !== 'openrouter') {
-    const response = await postToServerApi<{ result: string }>('/api/structure-ticket', data);
-    return (response.result || '').trim();
-  }
-
   const { description, procedures, verifications, problemSolved, clientValidated, isEscalated, escalationDetails, isFormatMicro, formatMicroDetails, aiGuidelines } = data;
 
   let guidelinesContext = '';
@@ -352,12 +323,7 @@ ${proceduresContext}${guidelinesContext}
   return content.trim().replace(/^```[a-z]*\s*/i, '').replace(/```$/i, '').trim();
 };
 
-export const searchSolutions = async (apiKey: string, provider: 'gemini' | 'openrouter', data: any) => {
-  if (provider !== 'openrouter') {
-    const response = await postToServerApi<{ result: any }>('/api/search-solutions', data);
-    return response.result || { faqs: [], orientations: [], technicalDoubts: [], informations: [], procedures: [], tickets: [] };
-  }
-
+export const searchSolutions = async (apiKey: string, _provider: 'openrouter', data: any) => {
   const { description, faqs, procedures, orientations, technicalDoubts, informations, tickets } = data;
 
   const prompt = `Você é um mecanismo inteligente de indexação e localização da base de conhecimento de suporte técnico.
@@ -462,14 +428,9 @@ Formato JSON esperado:
 
 export const generateProfessionalTitle = async (
   apiKey: string,
-  provider: 'gemini' | 'openrouter',
+  _provider: 'openrouter',
   data: { currentTitle?: string; description?: string; category?: string; openRouterModel?: string }
 ): Promise<string> => {
-  if (provider !== 'openrouter') {
-    const response = await postToServerApi<{ result: string }>('/api/generate-title', data);
-    return (response.result || '').trim();
-  }
-
   const { currentTitle, description, category, openRouterModel } = data;
 
   const prompt = `Você é um especialista em suporte de TI e ITSM.
@@ -494,23 +455,12 @@ Requisitos para o Título:
   return content.trim().replace(/^["']|["']$/g, '').replace(/```/g, '');
 };
 
-export function formatAiError(errorMsg: string, provider: 'gemini' | 'openrouter'): string {
+export function formatAiError(errorMsg: string, _provider: 'openrouter' = 'openrouter'): string {
   try {
     const parsed = JSON.parse(errorMsg);
     if (parsed.error) {
       const innerMessage = parsed.error.message || '';
       const status = parsed.error.status || '';
-      const lowerInner = innerMessage.toLowerCase();
-      const rawLower = errorMsg.toLowerCase();
-
-      if (status === 'PERMISSION_DENIED' || lowerInner.includes('permission') || lowerInner.includes('denied')) {
-        return `Acesso Negado (403): O Google Gemini recusou a chamada. Verifique a chave de API do Gemini no painel Settings > Secrets.`;
-      }
-
-      if (rawLower.includes('api_key_invalid') || lowerInner.includes('api key not valid') || lowerInner.includes('invalid api key')) {
-        return `Chave de API do Gemini inválida ou não configurada no servidor. Verifique a chave em Settings > Secrets.`;
-      }
-
       return `${status ? `Erro [${status}]: ` : ''}${innerMessage || errorMsg}`;
     }
   } catch (e) {
@@ -519,41 +469,25 @@ export function formatAiError(errorMsg: string, provider: 'gemini' | 'openrouter
 
   const lowerMsg = errorMsg.toLowerCase();
 
-  if (lowerMsg.includes('permission_denied') || lowerMsg.includes('caller does not have permission') || lowerMsg.includes('403')) {
-    return `Acesso Negado: Verifique a chave de API do Gemini configurada no painel Settings > Secrets.`;
+  if (
+    lowerMsg.includes('missing authentication header') ||
+    lowerMsg.includes('no api key in the authorization header') ||
+    lowerMsg.includes('user not found') ||
+    lowerMsg.includes('unauthorized') ||
+    lowerMsg.includes('401') ||
+    lowerMsg.includes('invalid api key') ||
+    lowerMsg.includes('api key not found') ||
+    lowerMsg.includes('api key not valid')
+  ) {
+    return `Chave da API OpenRouter ausente ou inválida: Verifique se você salvou uma chave OpenRouter válida (iniciando com "sk-or-v1-...") em Configurações > Configurações de IA (OpenRouter), sem espaços extras ou prefixo "Bearer".`;
   }
 
-  if (lowerMsg.includes('api key not found') || lowerMsg.includes('api key not valid') || lowerMsg.includes('invalid api key') || lowerMsg.includes('api_key_invalid') || lowerMsg.includes('gemini_api_key')) {
-    if (provider === 'gemini') {
-      return `Chave de API do Gemini não configurada ou inválida no servidor. Verifique a configuração em Settings > Secrets.`;
-    }
-    return `Chave de API inválida: A chave fornecida para o provedor OpenRouter não é válida. Verifique se copiou a chave inteira corretamente nas Configurações.`;
+  if (lowerMsg.includes('unavailable') || lowerMsg.includes('free') || lowerMsg.includes('429') || lowerMsg.includes('503') || lowerMsg.includes('high demand')) {
+    return `Modelo Gratuito Indisponível no OpenRouter: O modelo gratuito selecionado está temporariamente indisponível ou com fila. Tente selecionar outro modelo gratuito no menu de IA na barra superior ou nas Configurações.`;
   }
 
-  if (provider === 'gemini') {
-    if (lowerMsg.includes('high demand') || lowerMsg.includes('unavailable') || lowerMsg.includes('503') || lowerMsg.includes('resource_exhausted') || lowerMsg.includes('429')) {
-      return `Servidores do Google com Alta Demanda Temporária (UNAVAILABLE/429): Os servidores do Gemini estão com picos temporários de tráfego. Você pode clicar no botão "Preencher Estrutura Padrão (Sem IA)" para concluir imediatamente sem depender de IA, ou aguardar alguns instantes.`;
-    }
-  }
-
-  if (provider === 'openrouter') {
-    if (
-      lowerMsg.includes('missing authentication header') ||
-      lowerMsg.includes('no api key in the authorization header') ||
-      lowerMsg.includes('user not found') ||
-      lowerMsg.includes('unauthorized') ||
-      lowerMsg.includes('401')
-    ) {
-      return `Chave da API OpenRouter ausente ou inválida: Verifique se você salvou uma chave OpenRouter válida (iniciando com "sk-or-v1-...") em Configurações > Provedor e Chaves de IA, sem espaços extras ou prefixo "Bearer".`;
-    }
-
-    if (lowerMsg.includes('unavailable') || lowerMsg.includes('free')) {
-      return `Modelo Gratuito Indisponível no OpenRouter: O modelo gratuito selecionado está temporariamente indisponível ou com fila. Tente selecionar outro modelo gratuito (como DeepSeek R1 Free, Llama 3.3 Free ou Qwen 2.5 Free) no menu de IA na barra superior ou nas Configurações, ou use o Google Gemini diretamente!`;
-    }
-
-    if (lowerMsg.includes('credit') || lowerMsg.includes('insufficient_funds') || lowerMsg.includes('balance') || lowerMsg.includes('insufficient credits')) {
-      return `Crédito Insuficiente: Sua conta no OpenRouter não possui saldo/crédito para realizar essa chamada com o modelo pago recomendado de fallback. Por favor, adicione saldo ao OpenRouter ou use o Google Gemini diretamente.`;
-    }
+  if (lowerMsg.includes('credit') || lowerMsg.includes('insufficient_funds') || lowerMsg.includes('balance') || lowerMsg.includes('insufficient credits')) {
+    return `Crédito Insuficiente: Sua conta no OpenRouter não possui saldo/crédito para realizar essa chamada com o modelo selecionado. Selecione um modelo gratuito no menu de IA ou adicione saldo ao OpenRouter.`;
   }
 
   return errorMsg;

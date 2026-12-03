@@ -251,15 +251,20 @@ export function FaqPanel({ appSettings, onUpdateSettings }: FaqPanelProps) {
     setGeminiError(null);
 
     try {
-      const result = await diagnoseFaqContextWithGemini(query, faqs);
+      const result = await diagnoseFaqContextWithGemini(
+        query,
+        faqs,
+        appSettings.openRouterApiKey,
+        appSettings.openRouterModel
+      );
       setGeminiResult(result);
       if (result.recommendedFaqIds.length === 0) {
         showToast('Nenhuma FAQ específica identificada para o relato.');
       } else {
-        showToast(`${result.recommendedFaqIds.length} FAQ(s) identificadas pelo Gemini.`);
+        showToast(`${result.recommendedFaqIds.length} FAQ(s) identificadas pela IA.`);
       }
     } catch (err: any) {
-      console.error('Error during Gemini diagnosis:', err);
+      console.error('Error during AI diagnosis:', err);
       setGeminiError(err.message || 'Erro ao processar diagnóstico com IA.');
       showToast('Falha no diagnóstico com IA.');
     } finally {
@@ -751,7 +756,7 @@ ${faq.originalLink ? `\nLink Original CAPRI: ${faq.originalLink}` : ''}`;
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                <span>Diagnóstico com IA Gemini</span>
+                <span>Diagnóstico com IA (OpenRouter)</span>
                 <span className="text-[10px] bg-purple-500/20 text-purple-200 px-1 rounded uppercase font-mono">Anti-Alucinação</span>
               </button>
             </div>
@@ -813,7 +818,7 @@ ${faq.originalLink ? `\nLink Original CAPRI: ${faq.originalLink}` : ''}`;
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4 text-amber-300" />
-                    <span>Diagnosticar com Gemini</span>
+                    <span>Diagnosticar com IA</span>
                   </>
                 )}
               </button>
@@ -858,7 +863,20 @@ ${faq.originalLink ? `\nLink Original CAPRI: ${faq.originalLink}` : ''}`;
             </div>
           )}
 
-          {/* Gemini Active Diagnosis Banner */}
+          {searchMode === 'gemini' && geminiError && (
+            <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-800 flex items-center justify-between gap-2">
+              <span>{geminiError}</span>
+              <button
+                type="button"
+                onClick={() => setGeminiError(null)}
+                className="text-red-500 hover:text-red-700 font-bold px-2 py-0.5 rounded cursor-pointer"
+              >
+                Fechar
+              </button>
+            </div>
+          )}
+
+          {/* OpenRouter AI Active Diagnosis Banner */}
           {searchMode === 'gemini' && geminiResult && (
             <div className="bg-gradient-to-r from-purple-50 via-indigo-50/80 to-blue-50 border border-purple-200 rounded-2xl p-4 shadow-xs animate-fadeIn space-y-2.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-purple-200/80 pb-2.5">
@@ -868,7 +886,7 @@ ${faq.originalLink ? `\nLink Original CAPRI: ${faq.originalLink}` : ''}`;
                   </div>
                   <div>
                     <h4 className="text-xs font-bold text-purple-950 uppercase tracking-wider flex items-center gap-1.5">
-                      Diagnóstico Contextual Gemini 3.8 Flash
+                      Diagnóstico Contextual IA (OpenRouter)
                       <span className="text-[10px] bg-emerald-100 text-emerald-800 font-semibold px-2 py-0.5 rounded-full border border-emerald-200">
                         {geminiResult.recommendedFaqIds.length} Soluções Viáveis
                       </span>
@@ -1077,7 +1095,7 @@ ${faq.originalLink ? `\nLink Original CAPRI: ${faq.originalLink}` : ''}`;
                   Nenhuma FAQ específica cadastrada para este problema
                 </h3>
                 <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
-                  {geminiResult.diagnosticSummary || 'O Gemini avaliou as FAQs da base de conhecimento e identificou que este problema não possui um procedimento direto cadastrado.'}
+                  {geminiResult.diagnosticSummary || 'A IA avaliou as FAQs da base de conhecimento e identificou que este problema não possui um procedimento direto cadastrado.'}
                 </p>
                 {geminiResult.technicalAdvice && (
                   <div className="p-3.5 bg-purple-50 border border-purple-200 rounded-xl text-xs text-purple-900 max-w-md mx-auto text-left shadow-2xs">
@@ -1284,7 +1302,7 @@ ${faq.originalLink ? `\nLink Original CAPRI: ${faq.originalLink}` : ''}`;
                             </div>
                             <div className="space-y-0.5">
                               <div className="flex items-center gap-2">
-                                <span className="font-bold text-purple-900">Solução recomendada pelo Gemini</span>
+                                <span className="font-bold text-purple-900">Solução recomendada pela IA</span>
                                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-200 text-purple-800 font-extrabold border border-purple-300/60">
                                   {r.relevanceScore}% Certeza
                                 </span>
